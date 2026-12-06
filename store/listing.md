@@ -27,28 +27,47 @@
 立直、斷幺九、七對子到全部役滿，
 門清非門清食番減幾多，全部列明。
 
+【港式台牌】🆕 v2 新增
+香港人打開雀館嗰種 16 張台牌計法，計「番」冇上限，
+叮、天聽地聽、嚦咕嚦咕、十六不搭全部齊。
+
 【自設番數】✏️
 你哋枱有自家規矩？撳「自設番數」即刻改，
 改咗會標明「已自設」，隨時一鍵還原預設。
+
+【命名儲存表格】💾
+任何張表可以「存做新表」改名儲存，開 app 自動開返最後睇嗰張。
+存咗就鎖定唔改得，想改就「複製做新表」再改。
+
+【星投票排名 🏆・留言 💬】🆕 v2 新增（唔使登入）
+上載你嘅表到排名榜，俾牌友投星排名、留言交流。
+每部裝置每日一星，防止灌水。
 
 【分享俾牌友】📤
 一鍵將成張番數表變成文字，經 WhatsApp、Telegram、
 Signal 分享俾同枱牌友，開打前講好規矩唔使嗌交。
 
-【完全離線、零權限】
-唔使上網、唔要任何權限、冇廣告冇追蹤，
-你嘅自設番數只會儲存喺你部機入面。
+【離線為主】
+睇四張預設番數表、自設番數、儲存表格、分享：
+唔使上網都用到，冇廣告冇追蹤，你嘅自設番數只會儲存喺你部機入面。
+留言同星投票排名係網上功能，需要網絡（詳見私隱政策）。
 
 落袋一張番數表，打牌計番冇有怕！
 
-## Data safety（Play Console 問卷答案）
-- 收集/分享個人資料: No
-- App 內收集嘅資料: None（自設番數只存本機 localStorage，屬 on-device，唔會上傳）
-- Security practices: data encrypted in transit — N/A（無傳輸）；delete request — 用戶可自行清除 app 資料
+## Data safety（Play Console 問卷答案，v2 更新）
+收集（全部 Optional，唔留言／唔投票唔使提供，全部經 HTTPS 傳輸，唔會分享俾第三方）：
+| 資料類型 | 用途 | 備註 |
+|---|---|---|
+| Name（留言暱稱） | App functionality | 用戶自填，公開顯示 |
+| Other user-generated content（留言內容） | App functionality | 公開顯示 |
+| Device or other IDs（隨機 UUID） | App functionality、Fraud prevention | 唔連個人身份，只做一機一日一星限制 |
+
+- Security practices: data encrypted in transit — Yes（HTTPS）；delete request — 開發者經 Play 頁面聯絡方式處理（留言最多留 50 條、deviceId 記錄 48 小時後自動過期）
 - Privacy policy URL: https://mjfan-privacy.teddy-spot.workers.dev/
 
-## 內容分級問卷
-- 無暴力/賭博/真錢內容（番數表係參考工具，唔涉及賭博）→ 預期 Everyone / 3+
+## 內容分級問卷（v2 要重答）
+- 番數表係參考工具，唔涉及賭博；v2 有用戶留言（UGC），IARC 問卷要如實申報共用內容功能
+- ⚠️ 待辦：UGC 舉報途徑（app 內長按留言舉報）上 Public test 前要補
 
 ## Advertisements
 - Contains ads: No

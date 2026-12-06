@@ -1,11 +1,18 @@
 # 麻雀番數表 (Mahjong Fan Table)
 
-香港 · 台灣 · 日本 麻雀番數速查 Android app，支援自設番數同埋一鍵分享俾牌友。
+香港 · 港式台牌 · 台灣 · 日本 麻雀番數速查 Android app，支援自設番數、命名儲存表格、留言同星投票排名。
 
 - Package: `com.teddysir.mahjongfan`
 - 技術：Java + WebView（單頁 HTML/CSS/JS，零第三方依賴），minSdk 24 / targetSdk 34
-- 三張番數表：香港麻雀（新章）、台灣 16 張、日本立直麻雀
+- 四張預設番數表：香港麻雀（新章）、**港式台牌（香港計法16張，計番冇上限）**、台灣 16 張、日本立直麻雀
+- 開 app 自動開返最後瀏覽嘅番數表
 - 自設番數：每個番數可以改，儲存喺本機 localStorage，可以還原預設
+- 命名表格：任何張表可以「存做新表」改名儲存，**存咗就改唔到**，只可以「複製做新表」再改
+- 網上功能（v2，唔使登入）：
+  - 🏆 排名榜：上載咗嘅表按星數排名，撳入去睇
+  - ⭐ 星投票：每部裝置每日只可以俾一星（本機＋伺服器雙重限制）
+  - 💬 留言：要輸入名字先出到
+- 後端：Cloudflare Worker + KV（`mjfan-api.teddy-spot.workers.dev`，source 喺 `../mjfan-api/worker.js`）
 - 分享：Android share intent，將成張表變文字傳俾牌友
 - 私隱政策：https://mjfan-privacy.teddy-spot.workers.dev/
 
@@ -57,4 +64,4 @@ icongen/                         # icon / store 圖像生成器（Java）
 
 ## 資料來源
 
-番數以公開常見標準做參考（香港新章：mahjonggame.hk；台灣 16 張：madestudio.com.tw 對照表；日本：立直麻雀標準役一覽），各地牌例有異，app 內可以自設。
+番數以公開常見標準做參考（香港新章：mahjonggame.hk；港式台牌：mahjonglogbook.com 常見枱表＋hoitoi.hk 開枱預設表；台灣 16 張：madestudio.com.tw 對照表；日本：立直麻雀標準役一覽），各地牌例有異，app 內可以自設。

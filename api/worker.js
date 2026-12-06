@@ -1,0 +1,96 @@
+// 麻雀番數表 — 網上表格排名／星投票／留言 API
+// KV namespace: MJFAN_KV
+//   table:<id>            -> {id,name,unit,author,created,stars,items:[{n,c,v}],comments:[{n,t,ts}]}
+//   star:<deviceId>:<id>  -> "YYYY-MM-DD" (HKT), TTL 48h — 一機一日一星
+//   cmt:<deviceId>        -> "1", TTL 60s — 留言節流
+const CORS = {
+  "Access-Control-Allow-Origin": "*",
+  "Access-Control-Allow-Methods": "GET,POST,OPTIONS",
+  "Access-Control-Allow-Headers": "Content-Type",
+  "Access-Control-Max-Age": "86400",
+};
+const json = (o, s = 200) => new Response(JSON.stringify(o), {
+  status: s, headers: { "content-type": "application/json;charset=utf-8", ...CORS }
+});
+const hktDate = () => new Date(Date.now() + 8 * 3600 * 1000).toISOString().slice(0, 10);
+
+export default {
+  async fetch(req, env) {
+    if (req.method === "OPTIONS") return new Response(null, { headers: CORS });
+    const url = new URL(req.url);
+    const p = url.pathname.replace(/\/+$/, "") || "/";
+    try {
+      // GET /tables — 排名榜（星多在前）
+      if (req.method === "GET" && p === "/tables") {
+        const list = await env.MJFAN_KV.list({ prefix: "table:", limit: 500 });
+        const out = [];
+        for (const k of list.keys) {
+          const t = await env.MJFAN_KV.get(k.name, "json");
+          if (t) out.push({ id: t.id, name: t.name, unit: t.unit, author: t.author,
+            stars: t.stars || 0, comments: (t.comments || []).length, created: t.created });
+        }
+        out.sort((a, b) => b.stars - a.stars || (a.created < b.created ? 1 : -1));
+        return json({ tables: out });
+      }
+      // POST /tables — 上載一張命名表格
+      if (req.method === "POST" && p === "/tables") {
+        const b = await req.json().catch(() => null);
+        if (!b) return json({ error: "bad json" }, 400);
+        const name = String(b.name || "").trim().slice(0, 40);
+        if (!name) return json({ error: "need name" }, 400);
+        if (!Array.isArray(b.items) || b.items.length < 3 || b.items.length > 250)
+          return json({ error: "bad items" }, 400);
+        const id = crypto.randomUUID().replace(/-/g, "").slice(0, 10);
+        const t = {
+          id, name, unit: String(b.unit || "番").slice(0, 4),
+          author: (String(b.author || "").trim().slice(0, 20)) || "匿名",
+          created: new Date().toISOString(), stars: 0, comments: [],
+          items: b.items.slice(0, 250).map(it => ({
+            n: String(it.n || it.name || "").slice(0, 30),
+            c: String(it.c || it.cat || "").slice(0, 24),
+            v: Math.max(0, Math.min(999, parseInt(it.v, 10) || 0)),
+            ex: it.ex ? 1 : 0,
+          })),
+        };
+        await env.MJFAN_KV.put("table:" + id, JSON.stringify(t));
+        return json({ id, name });
+      }
+      // /table/<id>[/(star|comment)]
+      const m = p.match(/^\/table\/([a-z0-9]{6,16})(\/(star|comment))?$/);
+      if (m) {
+        const t = await env.MJFAN_KV.get("table:" + m[1], "json");
+        if (!t) return json({ error: "not found" }, 404);
+        if (req.method === "GET" && !m[2]) return json(t);
+        if (req.method === "POST" && m[3] === "star") {
+          const b = await req.json().catch(() => ({}));
+          const dev = String(b.deviceId || "").slice(0, 64);
+          if (!dev) return json({ error: "need deviceId" }, 400);
+          const skey = "star:" + dev + ":" + t.id;
+          if ((await env.MJFAN_KV.get(skey)) === hktDate())
+            return json({ error: "already voted today" }, 429);
+          await env.MJFAN_KV.put(skey, hktDate(), { expirationTtl: 172800 });
+          t.stars = (t.stars || 0) + 1;
+          await env.MJFAN_KV.put("table:" + t.id, JSON.stringify(t));
+          return json({ stars: t.stars });
+        }
+        if (req.method === "POST" && m[3] === "comment") {
+          const b = await req.json().catch(() => ({}));
+          const name = String(b.name || "").trim().slice(0, 20);
+          const text = String(b.text || "").trim().slice(0, 200);
+          const dev = String(b.deviceId || "").slice(0, 64);
+          if (!name || !text || !dev) return json({ error: "need name/text/deviceId" }, 400);
+          if (await env.MJFAN_KV.get("cmt:" + dev)) return json({ error: "請等一分鐘先再留言" }, 429);
+          await env.MJFAN_KV.put("cmt:" + dev, "1", { expirationTtl: 60 });
+          t.comments = t.comments || [];
+          t.comments.push({ n: name, t: text, ts: new Date().toISOString() });
+          if (t.comments.length > 50) t.comments = t.comments.slice(-50);
+          await env.MJFAN_KV.put("table:" + t.id, JSON.stringify(t));
+          return json({ ok: true, comments: t.comments });
+        }
+      }
+      return json({ error: "not found" }, 404);
+    } catch (e) {
+      return json({ error: "server error" }, 500);
+    }
+  }
+};

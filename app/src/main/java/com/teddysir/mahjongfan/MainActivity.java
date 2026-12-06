@@ -22,6 +22,8 @@ public class MainActivity extends Activity {
         s.setDomStorageEnabled(true);
         s.setDatabaseEnabled(true);
         s.setAllowFileAccess(false); // android_asset 照常載到，封鎖一般檔案系統存取
+        // v2：留言／星投票由 file:// 頁面 fetch https API，需要 universal access（只載 bundled HTML＋擋外部導航，風險可控）
+        s.setAllowUniversalAccessFromFileURLs(true);
         web.setWebChromeClient(new WebChromeClient()); // 等 JS confirm/alert 彈到（還原預設確認用）
         web.setWebViewClient(new WebViewClient() {
             @Override

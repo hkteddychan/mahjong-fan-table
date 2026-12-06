@@ -18,3 +18,8 @@ release.keystore
 # IDE
 .idea/
 *.iml
+release.keystore*
+*.jks
+app/build/
+.gradle/
+local.properties
