@@ -453,6 +453,8 @@ function fromApi(j){
 
 // ============ 狀態 ============
 var editing = localStorage.getItem("mjfan.edit") === "1";
+// 防呆：editing 狀態滿足唔到「而家張表係預設表」就強制收起（避免對 immutable 表顯示 stepper）
+if (!DATA[curId]) { editing = false; localStorage.setItem("mjfan.edit","0"); }
 var showCmts = false;
 var cmtCache = null;
 var rankCache = null;
