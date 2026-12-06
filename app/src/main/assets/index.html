@@ -1,0 +1,334 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<title>麻雀番數表</title>
+<style>
+  :root{
+    --bg:#101613; --card:#1b2420; --card2:#22302a; --line:#2e3d36;
+    --gold:#e8c15a; --green:#3fae7a; --red:#e06a5a; --tx:#e9efe9; --tx2:#9db3a6;
+  }
+  *{box-sizing:border-box; -webkit-tap-highlight-color:transparent;}
+  body{margin:0; background:var(--bg); color:var(--tx);
+       font-family:-apple-system,"Noto Sans TC","Microsoft JhengHei",sans-serif;}
+  header{padding:18px 16px 6px; text-align:center;}
+  header h1{margin:0; font-size:22px; letter-spacing:2px;}
+  header p{margin:4px 0 0; color:var(--tx2); font-size:12px;}
+  nav{display:flex; gap:6px; padding:10px 12px; position:sticky; top:0; background:var(--bg); z-index:5;}
+  nav button{flex:1; padding:11px 0; border:1px solid var(--line); border-radius:12px;
+    background:var(--card); color:var(--tx2); font-size:15px; font-weight:600;}
+  nav button.on{background:var(--green); color:#0c1510; border-color:var(--green);}
+  .bar{display:flex; gap:8px; padding:2px 12px 8px;}
+  .bar button{flex:1; padding:10px 0; border:1px solid var(--line); border-radius:10px;
+    background:var(--card2); color:var(--tx); font-size:14px;}
+  .bar button.on{border-color:var(--gold); color:var(--gold);}
+  .bar button.warn{border-color:#5a3a34; color:var(--red);}
+  .note{margin:0 14px 8px; padding:9px 12px; border-radius:10px; background:var(--card);
+        color:var(--tx2); font-size:12.5px; line-height:1.5;}
+  table{width:calc(100% - 24px); margin:0 12px 16px; border-collapse:collapse; background:var(--card);
+        border-radius:12px; overflow:hidden;}
+  tr{border-bottom:1px solid var(--line);}
+  tr:last-child{border-bottom:none;}
+  tr.exa{background:#241f18;}
+  td{padding:11px 10px; font-size:14.5px; vertical-align:middle;}
+  td.name{width:38%; font-weight:600;}
+  td.name small{display:block; color:var(--tx2); font-weight:400; font-size:11px; margin-top:2px;}
+  td.desc{color:var(--tx2); font-size:12px; line-height:1.45;}
+  td.fan{width:76px; text-align:center;}
+  .fv{display:inline-block; min-width:52px; padding:6px 8px; border-radius:8px; background:var(--card2);
+      color:var(--gold); font-weight:700; font-size:16px; text-align:center;}
+  tr.exa .fv{color:var(--red);}
+  input.fv{width:60px; font-size:16px; font-weight:700; text-align:center; color:var(--gold);
+      background:#141d18; border:1.5px solid var(--gold); border-radius:8px; padding:5px 4px;}
+  input.fv::placeholder{color:#5f6f66;}
+  .mod{color:var(--tx2); font-size:10px; display:block; margin-top:2px;}
+  .sect{margin:14px 14px 6px; color:var(--gold); font-size:13px; font-weight:700; letter-spacing:1px;}
+  footer{padding:6px 0 28px; text-align:center; color:#5f6f66; font-size:11px; line-height:1.6;}
+</style>
+</head>
+<body>
+<header>
+  <h1>🀄 麻雀番數表</h1>
+  <p>香港 · 台灣 · 日本 番數速查 ＋ 自設番數</p>
+</header>
+<nav>
+  <button id="tab-hk" class="on" onclick="switchTab('hk')">香港</button>
+  <button id="tab-tw" onclick="switchTab('tw')">台灣</button>
+  <button id="tab-jp" onclick="switchTab('jp')">日本</button>
+</nav>
+<div class="bar">
+  <button id="btn-edit" onclick="toggleEdit()">✏️ 自設番數</button>
+  <button id="btn-reset" class="warn" onclick="resetAll()">↺ 還原預設</button>
+  <button id="btn-share" onclick="doShare()">📤 分享</button>
+</div>
+<div class="note" id="note"></div>
+<div id="content"></div>
+<footer>番數僅供參考，各地牌例有異，開打前請同枱講好。<br>自設番數只會儲存喺你部機。</footer>
+
+<script>
+// ---------------- 資料（標準常見番數，可由用戶自設覆寫） ----------------
+const DATA = {
+  hk: {
+    title: "香港麻雀（新章）",
+    note: "大部分枱 3 番起糊、10 番爆棚（亦有 8 或 13 番）。番數可疊加，例牌獨立計算、唔再疊加其他番種。",
+    groups: [
+      { name: "基本番種", items: [
+        ["平糊","Ping Wu","四組順子＋將眼",1],
+        ["門前清","Concealed Hand","冇上碰槓而食糊",1],
+        ["自摸","Self-Drawn","自己摸到食糊牌",1],
+        ["三元牌刻子","Dragon Pung","中／發／白刻或槓，每組",1],
+        ["門風刻","Seat Wind","自己門風嘅刻或槓",1],
+        ["圈風刻","Prevailing Wind","當圈風嘅刻或槓",1],
+        ["無花","No Flowers","冇任何花牌",1],
+        ["正花","Seat Flower","啱自己個位嘅花，每隻",1],
+        ["搶槓","Robbing a Kong","搶人加槓嗰隻食糊",1],
+        ["海底撈月","Last Tile","食最後一隻牌",1],
+        ["槓上開花","Win on Kong","開槓補牌自摸（連自摸共2）",2],
+        ["一台花","Full Flower Set","集齊梅蘭菊竹或春夏秋冬",2],
+      ]},
+      { name: "中番牌型", items: [
+        ["對對糊","All Pungs","四組全部刻或槓",3],
+        ["混一色","Half Flush","一門數牌＋字牌",3],
+        ["花糊","Flower Hand","集齊七隻花即刻食糊",3],
+        ["花幺九","Mixed Terminals","幺九＋字牌嘅對對糊（包對對糊）",4],
+        ["小三元","Small Three Dragons","兩組三元刻＋三元做眼",5],
+        ["小四喜","Small Four Winds","三組風刻＋風做眼",6],
+        ["清一色","Full Flush","只得一門數牌",7],
+        ["大三元","Great Three Dragons","中發白三組刻",8],
+        ["坎坎糊","All Concealed Pungs","門清對對糊",8],
+        ["連槓開花","Double Kong Win","連開兩槓後自摸",8],
+        ["大花糊","Big Flower Hand","八隻花全齊",8],
+      ]},
+      { name: "例牌（獨立計）", items: [
+        ["字一色","All Honours","全部字牌",10,1],
+        ["清幺九","Pure Terminals","只有幺九嘅對對糊",10,1],
+        ["九蓮寶燈","Nine Gates","門清1112345678999＋同門",10,1],
+        ["大四喜","Great Four Winds","東南西北四組刻",13,1],
+        ["十三幺","Thirteen Orphans","幺九＋字牌各一＋將眼",13,1],
+        ["十八羅漢","All Kongs","四組槓＋將眼",13,1],
+        ["天糊","Heavenly Hand","莊家起手即糊",13,1],
+        ["地糊","Earthly Hand","閒家食莊家第一隻牌",13,1],
+        ["人糊","Human Hand","閒家第一輪自摸",13,1],
+      ]},
+    ]
+  },
+  tw: {
+    title: "台灣麻雀（16張）",
+    note: "算「台」。台數可疊加，結算＝底＋台×台數；自摸三家付、放槍一家付，莊家有份嗰筆再加莊家台。",
+    groups: [
+      { name: "1 台", items: [
+        ["莊家","Dealer","莊家胡、放槍或被自摸多算",1],
+        ["自摸","Self-Drawn","自己摸到",1],
+        ["門清","Concealed","冇吃碰明槓，胡人打",1],
+        ["圈風刻","Prevailing Wind","當圈風嘅刻或槓",1],
+        ["門風刻","Seat Wind","自己門風嘅刻或槓",1],
+        ["三元牌","Dragon Pung","中／發／白刻或槓，每組",1],
+        ["正花","Seat Flower","啱座位嘅花，每張",1],
+        ["獨聽","Single Wait","邊張／中洞／單吊",1],
+        ["搶槓","Robbing a Kong","搶槓食糊",1],
+        ["海底撈月","Last Tile Draw","摸最後一張自摸",1],
+        ["河底撈魚","Last Tile Discard","胡最後一張打出嘅牌",1],
+        ["槓上開花","Win on Kong","槓或補花摸到自摸",1],
+        ["連莊拉莊","Dealer Streak","莊家每連一次＋2（連N拉N）",2],
+      ]},
+      { name: "2～3 台", items: [
+        ["平胡","All Chows","五組順子、無字無花、兩頭聽、胡人打",2],
+        ["全求人","All Melds","吃到淨一張單吊，胡人打",2],
+        ["三暗刻","Three Concealed Pungs","三組暗刻",2],
+        ["花槓","Flower Set","一套四張花到齊（正花另計）",2],
+        ["門清自摸","Concealed Self-Drawn","門清一摸三，唔另算門清／自摸",3],
+      ]},
+      { name: "4～8 台", items: [
+        ["碰碰胡","All Pungs","五組全刻或槓",4],
+        ["混一色","Half Flush","一門數牌＋字牌",4],
+        ["小三元","Small Three Dragons","兩組三元刻＋三元做眼（唔另算三元牌）",4],
+        ["四暗刻","Four Concealed Pungs","四組暗刻",5],
+        ["清一色","Full Flush","只得一門數牌",8],
+        ["字一色","All Honours","全部字牌",8],
+        ["大三元","Great Three Dragons","中發白三組刻",8],
+        ["小四喜","Small Four Winds","三組風刻＋風做眼",8],
+        ["五暗刻","Five Concealed Pungs","五組暗刻",8],
+        ["七搶一","Seven Flowers Robbed","七張花搶人第八張",8],
+        ["八仙過海","Eight Flowers","八張花全到手",8],
+        ["地聽","Declared Ready","開局即聽並叫牌",8],
+        ["人胡","Hand of Heaven","胡莊家打嘅第一張",8],
+      ]},
+      { name: "16 台以上", items: [
+        ["大四喜","Great Four Winds","東南西北四組刻",16],
+        ["天聽","Heavenly Ready","莊家起手第一張牌已聽並叫",16],
+        ["地胡","Earthly Hand","閒家第一巡自摸",16],
+        ["天胡","Heavenly Hand","莊家補完花未出牌即糊",24],
+      ]},
+    ]
+  },
+  jp: {
+    title: "日本麻雀（立直麻雀）",
+    note: "算「番」。門清限定嘅役，非門清食番會減 1（唔減到 1 番以下）。數番由 1 翻起計，13 翻以上當役滿／累計役滿。",
+    groups: [
+      { name: "1 番", items: [
+        ["立直","Riichi","門清聽牌叫立直",1],
+        ["門前清自摸和","Menzen Tsumo","門清狀態自摸",1],
+        ["斷幺九","Tanyaohai","只有 2–8 數牌",1],
+        ["一盃口","Iipeiko","門清兩組相同順子",1],
+        ["平和","Pinfu","門清四順子＋兩面聽＋數牌雀頭",1],
+        ["役牌","Yakuhai","自風／場風／三元牌刻子，每組",1],
+        ["嶺上開花","Rinshan Kaihou","槓補牌自摸",1],
+        ["搶槓","Chankan","搶人加槓食糊",1],
+        ["海底撈月","Haitei","摸最後一張自摸",1],
+        ["河底撈魚","Houtei","胡最後一張打出嘅牌",1],
+      ]},
+      { name: "2～3 番", items: [
+        ["三色同順","Sanshoku Doujun","三門同數字順子（非門清1番）",2],
+        ["一氣通貫","Ikkitsuukan","同門 123+456+789（非門清1番）",2],
+        ["混全帶幺九","Honchantaiyao","每組都有幺九字（非門清1番）",2],
+        ["七對子","Chiitoitsu","門清七對唔同牌",2],
+        ["對對和","Toitoi","四組刻或槓",2],
+        ["三暗刻","Sanankou","三組暗刻",2],
+        ["三杠子","Sankantsu","三組槓",2],
+        ["三色同刻","Sanshoku Doukou","三門同數字刻子",2],
+        ["混老頭","Honrou","幺九＋字牌嘅對對和",2],
+        ["小三元","Shousangen","兩組三元刻＋三元雀頭",2],
+        ["二盃口","Ryanpeikou","門清兩組一盃口",3],
+        ["純全帶幺九","Junchantaiyao","每組都有幺九（非門清2番）",3],
+        ["混一色","Honitsu","一門數牌＋字牌（非門清2番）",3],
+      ]},
+      { name: "6 番以上", items: [
+        ["清一色","Chinitsu","只得一門數牌（非門清5番）",6],
+      ]},
+      { name: "役滿", items: [
+        ["國士無雙","Kokushi Musou","幺九字各一＋其中一隻做對",13,1],
+        ["九蓮寶燈","Chuuren Poutou","門清1112345678999＋同門",13,1],
+        ["四暗刻","Suuankou","四組暗刻",13,1],
+        ["大三元","Daisangen","中發白三組刻",13,1],
+        ["綠一色","Ryuisou","全綠色牌（索23468＋發）",13,1],
+        ["小四喜","Shousuushii","三組風刻＋風雀頭",13,1],
+        ["字一色","Tsuuisou","全部字牌",13,1],
+        ["清老頭","Chinroutou","全部幺九刻",13,1],
+        ["四槓子","Suukantsu","四組槓",13,1],
+        ["天和","Tenhou","莊家起手即糊",13,1],
+        ["地和","Chiihou","閒家第一巡自摸",13,1],
+      ]},
+    ]
+  },
+};
+
+const EXA_LABEL = { hk: "例牌", tw: "", jp: "役滿" };
+const cur = () => localStorage.getItem("mjfan.tab") || "hk";
+let editing = localStorage.getItem("mjfan.edit") === "1";
+
+function customKey(t){ return "mjfan.custom." + t; }
+function custom(t){ try { return JSON.parse(localStorage.getItem(customKey(t)) || "{}"); } catch(e){ return {}; } }
+function setCustom(t, name, v){
+  const c = custom(t);
+  if (v === null) delete c[name]; else c[name] = v;
+  localStorage.setItem(customKey(t), JSON.stringify(c));
+}
+
+function switchTab(t){
+  localStorage.setItem("mjfan.tab", t);
+  editing = false; localStorage.setItem("mjfan.edit","0");
+  render();
+}
+
+function toggleEdit(){
+  editing = !editing;
+  localStorage.setItem("mjfan.edit", editing ? "1" : "0");
+  render();
+}
+
+function resetAll(){
+  const t = cur();
+  if (window.Android) Android.toast(t === "hk" ? "已還原香港預設番數" : t === "tw" ? "已還原台灣預設台數" : "已還原日本預設番數");
+  setCustom(t, "__clear__", null);
+  localStorage.removeItem(customKey(t));
+  render();
+}
+
+function fanCell(t, it, c){
+  const name = it[0], def = it[3], isEx = it[4] === 1;
+  const v = (c[name] !== undefined) ? c[name] : def;
+  if (editing) {
+    return '<td class="fan"><input class="fv" type="number" inputmode="numeric" value="' + v + '" ' +
+      'onchange="onEdit(this,\'' + esc(name) + '\')" ' +
+      'onfocus="this.dataset.old=this.value"></td>';
+  }
+  const mod = (c[name] !== undefined) ? '<span class="mod">已自設（預設 ' + def + '）</span>' : '';
+  return '<td class="fan"><span class="fv">' + v + '</span>' + mod + '</td>';
+}
+
+function esc(s){ return s.replace(/'/g, "\\'").replace(/"/g, "&quot;"); }
+
+function onEdit(input, name){
+  const t = cur();
+  let v = parseInt(input.value, 10);
+  if (isNaN(v) || v < 0) { v = 0; }
+  const def = findDef(t, name);
+  if (def !== null && v === def) setCustom(t, name, null); else setCustom(t, name, v);
+  render();
+}
+
+function findDef(t, name){
+  for (const g of DATA[t].groups) for (const it of g.items) if (it[0] === name) return it[3];
+  return null;
+}
+
+function render(){
+  const t = cur();
+  document.querySelectorAll("nav button").forEach(b => b.classList.remove("on"));
+  document.getElementById("tab-" + t).classList.add("on");
+  document.getElementById("btn-edit").classList.toggle("on", editing);
+  document.getElementById("note").textContent = DATA[t].note;
+
+  const c = custom(t);
+  let h = "";
+  for (const g of DATA[t].groups) {
+    h += '<div class="sect">' + g.name + '</div><table>';
+    for (const it of g.items) {
+      const isEx = it[4] === 1;
+      h += '<tr' + (isEx ? ' class="exa"' : '') + '>' +
+           '<td class="name">' + it[0] + '<small>' + it[1] + (isEx && EXA_LABEL[t] ? " · " + EXA_LABEL[t] : "") + '</small></td>' +
+           '<td class="desc">' + it[2] + '</td>' +
+           fanCell(t, it, c) + '</tr>';
+    }
+    h += '</table>';
+  }
+  document.getElementById("content").innerHTML = h;
+}
+
+function shareText(t){
+  const d = DATA[t], c = custom(t);
+  const unit = t === "tw" ? "台" : t === "jp" ? "番" : "番";
+  let lines = "🀄 " + d.title + " 番數表\n";
+  lines += "（" + (t === "hk" ? "香港" : t === "tw" ? "台灣 16 張" : "日本立直") + "）\n";
+  if (Object.keys(c).length) lines += "＊已套用自設番數\n";
+  for (const g of d.groups) {
+    lines += "\n— " + g.name + " —\n";
+    for (const it of g.items) {
+      const v = (c[it[0]] !== undefined) ? c[it[0]] : it[3];
+      lines += it[0] + "：" + v + unit + "\n";
+    }
+  }
+  lines += "\n由《麻雀番數表》app 分享";
+  return lines;
+}
+
+function doShare(){
+  const text = shareText(cur());
+  if (window.Android) { Android.share(text); return; }
+  if (navigator.share) { navigator.share({ title: "麻雀番數表", text: text }).catch(function(){}); return; }
+  copyFallback(text);
+}
+
+function copyFallback(text){
+  const ta = document.createElement("textarea");
+  ta.value = text; document.body.appendChild(ta); ta.select();
+  try { document.execCommand("copy"); if (window.Android) Android.toast("已複製，貼俾朋友啦"); }
+  catch(e) {}
+  document.body.removeChild(ta);
+}
+
+render();
+</script>
+</body>
+</html>

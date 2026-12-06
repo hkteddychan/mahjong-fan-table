@@ -1,0 +1,38 @@
+plugins {
+    id 'com.android.application'
+}
+
+android {
+    namespace 'com.teddysir.mahjongfan'
+    compileSdk 34
+
+    defaultConfig {
+        applicationId "com.teddysir.mahjongfan"
+        minSdk 24
+        targetSdk 34
+        versionCode 1
+        versionName "1.0.0"
+    }
+
+    signingConfigs {
+        release {
+            // CI 或無 keystore 環境：唔設 MJ_STORE_PASS 就自動用 unsigned，照樣 build 到做測試
+            storeFile file(System.getenv('MJ_KEYSTORE') ?: (file('../release.keystore').exists() ? '../release.keystore' : 'none'))
+            storePassword System.getenv('MJ_STORE_PASS')
+            keyAlias System.getenv('MJ_KEY_ALIAS') ?: 'upload'
+            keyPassword System.getenv('MJ_KEY_PASS')
+        }
+    }
+
+    buildTypes {
+        release {
+            minifyEnabled false
+            signingConfig System.getenv('MJ_STORE_PASS') ? signingConfigs.release : null
+        }
+    }
+
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_17
+        targetCompatibility JavaVersion.VERSION_17
+    }
+}

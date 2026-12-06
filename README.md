@@ -1,2 +1,60 @@
-# mahjong-fan-table
-🀄 麻雀番數表 — 香港/台灣/日本 麻雀番數速查 Android app（自設番數＋分享）
+# 麻雀番數表 (Mahjong Fan Table)
+
+香港 · 台灣 · 日本 麻雀番數速查 Android app，支援自設番數同埋一鍵分享俾牌友。
+
+- Package: `com.teddysir.mahjongfan`
+- 技術：Java + WebView（單頁 HTML/CSS/JS，零第三方依賴），minSdk 24 / targetSdk 34
+- 三張番數表：香港麻雀（新章）、台灣 16 張、日本立直麻雀
+- 自設番數：每個番數可以改，儲存喺本機 localStorage，可以還原預設
+- 分享：Android share intent，將成張表變文字傳俾牌友
+- 私隱政策：https://mjfan-privacy.teddy-spot.workers.dev/
+
+## 本地 build（local JDK 測試）
+
+需要 JDK 17 + Android SDK（platforms;android-34, build-tools;34.0.0）。
+
+```bash
+# 1. 指返 SDK 位置
+echo "sdk.dir=/path/to/android-sdk" > local.properties
+
+# 2. arm64 Linux 先要：用 arm64 aapt2 代替官方 x86 版
+#    （https://github.com/lzhiyong/android-sdk-tools releases 有 static build）
+mkdir -p ~/.gradle
+echo "android.aapt2FromMavenOverride=/path/to/aapt2-arm64" >> ~/.gradle/gradle.properties
+
+# 3. Build（用 Gradle 8.9+；或 ./gradlew 如有生成 wrapper）
+gradle assembleRelease bundleRelease
+```
+
+正式簽名（可選）：
+
+```bash
+export MJ_KEYSTORE=/path/to/release.keystore
+export MJ_STORE_PASS=... MJ_KEY_PASS=... MJ_KEY_ALIAS=upload
+gradle assembleRelease bundleRelease
+```
+
+冇設 `MJ_STORE_PASS` 嘅話，release 會 build 成 unsigned（一樣用嚟測試）。
+
+## GitHub Actions build（CI 測試）
+
+`.github/workflows/build.yml` 有兩個 job：
+
+| Job | Runner | 重點 |
+|---|---|---|
+| `build-x86` | `ubuntu-latest` | 標準路徑，官方 aapt2 |
+| `build-arm64` | `ubuntu-24.04-arm` | 模擬本地 arm64 環境，動態下載 arm64 aapt2 再 override |
+
+兩個 job 都會出 debug APK、release APK、release AAB 做 artifacts。
+
+## 目錄
+
+```
+app/src/main/assets/index.html   # 成個 app 嘅 UI 同資料（三地番數表）
+app/src/main/java/.../MainActivity.java  # WebView + share bridge
+icongen/                         # icon / store 圖像生成器（Java）
+```
+
+## 資料來源
+
+番數以公開常見標準做參考（香港新章：mahjonggame.hk；台灣 16 張：madestudio.com.tw 對照表；日本：立直麻雀標準役一覽），各地牌例有異，app 內可以自設。

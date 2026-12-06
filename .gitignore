@@ -1,0 +1,20 @@
+# Local machine
+local.properties
+.gradle/
+build/
+icongen/
+
+# Gradle wrapper（CI 用 setup-gradle；本地用自己裝嘅 gradle）
+gradlew
+gradlew.bat
+gradle/wrapper/
+
+# Signing — never commit
+release.keystore
+.storepass
+*.jks
+*.keystore
+
+# IDE
+.idea/
+*.iml

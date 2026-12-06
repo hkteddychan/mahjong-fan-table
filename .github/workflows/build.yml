@@ -1,0 +1,61 @@
+name: Build Android
+
+on:
+  push:
+    branches: [ main ]
+  pull_request:
+  workflow_dispatch:
+
+jobs:
+  build-x86:
+    name: Build (ubuntu x86_64)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.9'
+      - name: Build APK + AAB
+        run: |
+          gradle assembleDebug assembleRelease bundleRelease --no-daemon
+      - uses: actions/upload-artifact@v4
+        with:
+          name: mahjongfan-x86-build
+          path: |
+            app/build/outputs/apk/**/*.apk
+            app/build/outputs/bundle/**/*.aab
+
+  build-arm64:
+    name: Build (ubuntu arm64)
+    # 本地部機係 arm64 Linux；呢個 job 證明同一個 project 喺 arm64 都 build 到
+    # （arm64 無官方 aapt2，用 lzhiyong/android-sdk-tools 靜態 build 代替）
+    runs-on: ubuntu-24.04-arm
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.9'
+      - name: Install aapt2 (aarch64)
+        run: |
+          curl -sSL -o sdktools.zip https://github.com/lzhiyong/android-sdk-tools/releases/download/37.0.0/android-sdk-tools-static-aarch64.zip
+          unzip -o -q sdktools.zip -d sdktools
+          chmod +x sdktools/build-tools/aapt2
+          ./sdktools/build-tools/aapt2 version
+      - name: Build APK + AAB
+        run: |
+          gradle assembleDebug assembleRelease bundleRelease --no-daemon \
+            -Pandroid.aapt2FromMavenOverride=$GITHUB_WORKSPACE/sdktools/build-tools/aapt2
+      - uses: actions/upload-artifact@v4
+        with:
+          name: mahjongfan-arm64-build
+          path: |
+            app/build/outputs/apk/**/*.apk
+            app/build/outputs/bundle/**/*.aab
