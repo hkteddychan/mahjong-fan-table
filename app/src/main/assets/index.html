@@ -23,6 +23,7 @@
   .topwrap{position:sticky; top:0; background:var(--bg); z-index:5; padding-bottom:8px;}
   nav{display:flex; gap:6px; padding:8px 12px 0; overflow-x:auto; -webkit-overflow-scrolling:touch;}
   nav::-webkit-scrollbar{display:none;}
+  nav button.gap{margin-left:10px;}
   nav button{flex:none; padding:11px 14px; border:1px solid var(--line); border-radius:12px;
     background:var(--card); color:var(--tx2); font-size:14.5px; font-weight:600; white-space:nowrap; min-height:45px;}
   /* a11y: 啟用狀態唔齋靠顏色——綠底＋粗金邊雙重提示（WCAG 1.4.1） */
@@ -473,9 +474,15 @@ function renderTabs(){
   PRESET_ORDER.forEach(function(p){
     h += '<button id="tab-'+p+'" role="tab" aria-selected="'+(curId===p)+'" aria-controls="content" class="'+(curId===p?"on":"")+'" onclick="switchTo(\''+p+'\')">'+tabLabel(p)+'</button>';
   });
-  h += '<button role="tab" aria-selected="'+(curId==="mine")+'" aria-controls="content" class="'+(curId==="mine"?"on":"")+'" onclick="switchTo(\'mine\')">我嘅表</button>';
+  h += '<button class="gap'+(curId==="mine"?" on":"")+'" role="tab" aria-selected="'+(curId==="mine")+'" aria-controls="content" onclick="switchTo(\'mine\')">我嘅表</button>';
   h += '<button role="tab" aria-selected="'+(curId==="rank")+'" aria-controls="content" class="'+(curId==="rank"?"on":"")+'" onclick="switchTo(\'rank\')">🏆 排名</button>';
   document.getElementById("tabs").innerHTML = h;
+  // 選中 chip 置中（375px 窄機見到現況；尊重 reduced-motion）
+  var sel = document.querySelector("#tabs button[aria-selected='true']");
+  if (sel && sel.scrollIntoView) {
+    var smooth = !window.matchMedia || !window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    sel.scrollIntoView({ inline:"center", block:"nearest", behavior: smooth ? "smooth" : "auto" });
+  }
 }
 function switchTo(id){
   curId = id;
