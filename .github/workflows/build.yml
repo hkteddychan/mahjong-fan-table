@@ -43,12 +43,20 @@ jobs:
       - uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: '8.9'
-      - name: Install aapt2 (aarch64)
+      - name: Install Android SDK + aapt2 (aarch64)
         run: |
+          # arm64 runner 冇預裝 Android SDK：cmdline-tools 係 Java，跨平台用得
+          curl -sSL -o cmdtools.zip https://dl.google.com/android/repository/commandlinetools-linux-11076708_latest.zip
+          mkdir -p $HOME/android-sdk/cmdline-tools
+          unzip -q cmdtools.zip -d $HOME/android-sdk/cmdline-tools
+          mv $HOME/android-sdk/cmdline-tools/cmdline-tools $HOME/android-sdk/cmdline-tools/latest
+          yes | $HOME/android-sdk/cmdline-tools/latest/bin/sdkmanager --sdk_root=$HOME/android-sdk "platforms;android-34" "build-tools;34.0.0" > /dev/null
+          # 官方 build-tools 嘅 aapt2 係 x86；用 static arm64 build 代替
           curl -sSL -o sdktools.zip https://github.com/lzhiyong/android-sdk-tools/releases/download/37.0.0/android-sdk-tools-static-aarch64.zip
           unzip -o -q sdktools.zip -d sdktools
           chmod +x sdktools/build-tools/aapt2
           ./sdktools/build-tools/aapt2 version
+          echo "ANDROID_HOME=$HOME/android-sdk" >> $GITHUB_ENV
       - name: Build APK + AAB
         run: |
           gradle assembleDebug assembleRelease bundleRelease --no-daemon \
