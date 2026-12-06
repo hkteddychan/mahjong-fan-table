@@ -7,7 +7,12 @@
 <style>
   :root{
     --bg:#101613; --card:#1b2420; --card2:#22302a; --line:#2e3d36;
-    --gold:#e8c15a; --green:#3fae7a; --red:#e06a5a; --tx:#e9efe9; --tx2:#9db3a6;
+    --gold:#e8c15a; --green:#3fae7a; --red:#e06a5a; --tx:#e9efe9; --tx2:#b3c4ba;
+  }
+  /* a11y: 全站可見 focus ring（WCAG 2.4.7/2.4.11） */
+  :focus-visible{outline:2px solid var(--gold); outline-offset:2px;}
+  @media (prefers-reduced-motion: reduce){
+    *{scroll-behavior:auto !important; transition:none !important;}
   }
   *{box-sizing:border-box; -webkit-tap-highlight-color:transparent;}
   body{margin:0; background:var(--bg); color:var(--tx);
@@ -20,7 +25,8 @@
   nav::-webkit-scrollbar{display:none;}
   nav button{flex:none; padding:11px 14px; border:1px solid var(--line); border-radius:12px;
     background:var(--card); color:var(--tx2); font-size:14.5px; font-weight:600; white-space:nowrap; min-height:45px;}
-  nav button.on{background:var(--green); color:#0c1510; border-color:var(--green);}
+  /* a11y: 啟用狀態唔齋靠顏色——綠底＋粗金邊雙重提示（WCAG 1.4.1） */
+  nav button.on{background:var(--green); color:#0c1510; border-color:var(--gold); border-width:2px; font-weight:800;}
   .bar{display:flex; flex-wrap:wrap; gap:8px; padding:8px 12px 0;}
   .bar button{flex:1 1 30%; padding:13px 6px; border:1px solid var(--line); border-radius:10px;
     background:var(--card2); color:var(--tx); font-size:14px; min-height:48px;}
@@ -98,15 +104,17 @@
   <p>香港 · 港式台牌 · 台灣 · 日本 ＋ 自設同網上表格</p>
 </header>
 <div class="topwrap">
-<nav id="tabs"></nav>
+<nav id="tabs" role="tablist" aria-label="番數表分頁"></nav>
 <div class="bar" id="bar"></div>
-<div class="srch" id="srchwrap"><input id="q" type="search" placeholder="🔍 搜尋" oninput="onSearch(this.value)"></div>
+<div class="srch" id="srchwrap"><input id="q" type="search" placeholder="🔍 搜尋" aria-label="搜尋番種或表格" oninput="onSearch(this.value)"></div>
 </div>
 <button id="btn-top" onclick="toTop()" aria-label="返去頂">↑</button>
 <div class="note" id="note"></div>
 <div class="meta" id="meta" style="display:none"></div>
-<div id="content"></div>
+<div id="content" tabindex="-1"></div>
 <div id="cmts"></div>
+<!-- a11y: aria-live 區，畀螢幕閱讀器聽到 toast／載入狀態（WCAG 4.1.3） -->
+<div id="live" aria-live="polite" style="position:absolute;left:-9999px;width:1px;height:1px;overflow:hidden;"></div>
 <footer id="foot">番數僅供參考，各地牌例有異，開打前請同枱講好。<br>
 自設同儲存嘅表只存喺你部機；上載咗嘅表、留言同星數會公開顯示。</footer>
 
@@ -463,10 +471,10 @@ function tabLabel(p){ return p==="hk" ? "香港" : p==="hkt" ? "港式台牌" : 
 function renderTabs(){
   var h = "";
   PRESET_ORDER.forEach(function(p){
-    h += '<button id="tab-'+p+'" class="'+(curId===p?"on":"")+'" onclick="switchTo(\''+p+'\')">'+tabLabel(p)+'</button>';
+    h += '<button id="tab-'+p+'" role="tab" aria-selected="'+(curId===p)+'" aria-controls="content" class="'+(curId===p?"on":"")+'" onclick="switchTo(\''+p+'\')">'+tabLabel(p)+'</button>';
   });
-  h += '<button class="'+(curId==="mine"?"on":"")+'" onclick="switchTo(\'mine\')">我嘅表</button>';
-  h += '<button class="'+(curId==="rank"?"on":"")+'" onclick="switchTo(\'rank\')">🏆 排名</button>';
+  h += '<button role="tab" aria-selected="'+(curId==="mine")+'" aria-controls="content" class="'+(curId==="mine"?"on":"")+'" onclick="switchTo(\'mine\')">我嘅表</button>';
+  h += '<button role="tab" aria-selected="'+(curId==="rank")+'" aria-controls="content" class="'+(curId==="rank"?"on":"")+'" onclick="switchTo(\'rank\')">🏆 排名</button>';
   document.getElementById("tabs").innerHTML = h;
 }
 function switchTo(id){
@@ -476,9 +484,14 @@ function switchTo(id){
   showCmts = false; cmtCache = null;
   var q = document.getElementById("q"); if (q) q.value = "";
   render();
+  // a11y: 換 view 後 focus 落內容區，螢幕閱讀器即刻讀到新內容（WCAG 2.4.3）
+  var c = document.getElementById("content");
+  if (c) c.focus({ preventScroll:true });
   if (id.slice(0,2) === "o:") loadOnline(id.slice(2));
   if (id === "rank") renderRank();
 }
+// a11y: 廣播訊息畀螢幕閱讀器（WCAG 4.1.3）
+function announce(msg){ var el = document.getElementById("live"); if (el) el.textContent = msg; }
 
 // ============ 取目前表 ============
 function currentTable(){
@@ -505,11 +518,14 @@ function renderBar(t){
     h += '<button onclick="copyAsNew()">📄 複製做新表</button>';
     var oid = oidOf(t);
     if (oid) {
-      h += '<button class="star" onclick="voteNow()">'+(votedToday(oid) ? "⭐ "+(t.stars||0)+"（已投）" : "⭐ 俾星"+(t.stars?" "+t.stars:""))+'</button>';
+      var voted = votedToday(oid);
+      h += '<button class="star" aria-pressed="'+voted+'"'+(voted?' aria-disabled="true"':'')+
+        ' aria-label="'+(voted ? "已投一星，每日限一次" : "投一星，現時 "+(t.stars||0)+" 星")+
+        '" onclick="voteNow()">'+(voted ? "⭐ "+(t.stars||0)+"（已投）" : "⭐ 俾星"+(t.stars?" "+t.stars:""))+'</button>';
     } else {
       h += '<button class="star" disabled title="上載到排名先俾得星">⭐ 俾星</button>';
     }
-    if (oid) h += '<button onclick="toggleCmts()">💬 留言</button>';
+    if (oid) h += '<button onclick="toggleCmts()" aria-expanded="'+showCmts+'">💬 留言</button>';
     else h += '<button onclick="publishSaved()">⬆ 上載排名</button>';
     h += '<button onclick="doShare()">📤 分享</button>';
   }
@@ -591,9 +607,11 @@ function renderRank(){
   fetch(API + "/tables").then(function(r){ return r.json(); }).then(function(j){
     rankCache = j.tables || [];
     if (curId === "rank") drawRank(rankCache);
+    announce("排名已載入，共 " + rankCache.length + " 張表");
   }).catch(function(){
     if (curId === "rank" && !rankCache)
       el.innerHTML = '<div class="empty">網絡唔通，載唔到排名。<br>預設表同你嘅表照用得。</div>';
+    announce("網絡唔通，載唔到排名");
   });
 }
 function drawRank(list){
@@ -626,8 +644,8 @@ function renderCmts(t){
   }
   el.innerHTML = '<div class="cmts"><h3>💬 留言</h3>' + listHtml +
     '<div class="cmtform">' +
-    '<input id="cmt-name" type="text" maxlength="20" placeholder="你個名（留言記得留個名）" value="' + escH(myName()) + '">' +
-    '<textarea id="cmt-text" maxlength="200" placeholder="寫啲乜（例如：呢張表好使！）"></textarea>' +
+    '<input id="cmt-name" type="text" maxlength="20" required aria-required="true" aria-label="你個名（留言用）" placeholder="你個名（留言記得留個名）" value="' + escH(myName()) + '">' +
+    '<textarea id="cmt-text" maxlength="200" required aria-required="true" aria-label="留言內容" placeholder="寫啲乜（例如：呢張表好使！）"></textarea>' +
     '<button id="cmt-btn" onclick="postCmt()">出留言</button>' +
     '</div></div>';
 }
@@ -721,7 +739,10 @@ function onSearch(qs){
     el.style.display = (!q || el.textContent.indexOf(q) !== -1) ? "" : "none";
   });
 }
-function toTop(){ window.scrollTo({ top: 0, behavior: "smooth" }); }
+function toTop(){
+  var smooth = !window.matchMedia || !window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  window.scrollTo({ top: 0, behavior: smooth ? "smooth" : "auto" });
+}
 window.addEventListener("scroll", function(){
   document.getElementById("btn-top").style.display = window.scrollY > 300 ? "block" : "none";
 });
@@ -753,10 +774,12 @@ function publish(t){
     if (res.status === 200 && res.j && res.j.id) {
       t.oid = res.j.id; t.published = true;
       upsertSaved(t); render();
+      announce("已上載到排名");
       if (window.Android) Android.toast("已上載到排名 🏆");
     } else if (res.status === 429) {
+      announce("今日上載得 5 張，聽日再嚟");
       if (window.Android) Android.toast("今日上載得 5 張，聽日再嚟");
-    } else if (window.Android) Android.toast("已存本機；上網未成，遲啲喺我嘅表再上載");
+    } else { announce("已存本機；上網未成，遲啲喺我嘅表再上載"); if (window.Android) Android.toast("已存本機；上網未成，遲啲喺我嘅表再上載"); }
   })
   .catch(function(){ if (window.Android) Android.toast("已存本機；上網未成，遲啲喺我嘅表再上載"); });
 }
@@ -777,13 +800,15 @@ function voteNow(){
       if (t.kind === "online") { t.stars = res.j.stars; ocacheSet(oid, t); }
       else { t.stars = res.j.stars; upsertSaved(t); }
       render();
+      announce("多謝你嘅星，呢張表現時 " + (t.stars||0) + " 星");
       if (window.Android) Android.toast("多謝你嘅星！⭐");
     } else if (res.status === 429) {
       setVote(oid); render();
+      announce("今日已經俾過星，聽日再嚟");
       if (window.Android) Android.toast("今日俾過星喇，聽日再嚟");
-    } else if (window.Android) Android.toast("俾星失敗，遲啲再試");
+    } else { announce("俾星失敗，遲啲再試"); if (window.Android) Android.toast("俾星失敗，遲啲再試"); }
   })
-  .catch(function(){ if (window.Android) Android.toast("網絡唔通，遲啲再試"); });
+  .catch(function(){ announce("網絡唔通，俾星唔成，遲啲再試"); if (window.Android) Android.toast("網絡唔通，遲啲再試"); });
 }
 
 // ============ 留言 ============
@@ -807,8 +832,9 @@ function postCmt(){
   var nameEl = document.getElementById("cmt-name"), textEl = document.getElementById("cmt-text");
   if (!nameEl || !textEl) return;
   var name = nameEl.value.trim().slice(0, 20), text = textEl.value.trim().slice(0, 200);
-  if (!name) { if (window.Android) Android.toast("留言記得留個名"); nameEl.focus(); return; }
-  if (!text) { if (window.Android) Android.toast("打啲留言先"); return; }
+  nameEl.removeAttribute("aria-invalid"); textEl.removeAttribute("aria-invalid");
+  if (!name) { nameEl.setAttribute("aria-invalid","true"); announce("留言記得留個名"); if (window.Android) Android.toast("留言記得留個名"); nameEl.focus(); return; }
+  if (!text) { textEl.setAttribute("aria-invalid","true"); announce("打啲留言先"); if (window.Android) Android.toast("打啲留言先"); return; }
   var t = currentTable(); var oid = oidOf(t);
   if (!oid) return;
   localStorage.setItem("mjfan.name", name);
@@ -819,10 +845,10 @@ function postCmt(){
   .then(function(r){ return r.json(); })
   .then(function(j){
     btn.disabled = false;
-    if (j.ok) { cmtCache = j.comments; textEl.value = ""; render(); if (window.Android) Android.toast("留言出咗"); }
-    else if (window.Android) Android.toast(j.error || "留言失敗，遲啲再試");
+    if (j.ok) { cmtCache = j.comments; textEl.value = ""; render(); announce("留言出咗"); if (window.Android) Android.toast("留言出咗"); }
+    else { announce(j.error || "留言失敗，遲啲再試"); if (window.Android) Android.toast(j.error || "留言失敗，遲啲再試"); }
   })
-  .catch(function(){ btn.disabled = false; if (window.Android) Android.toast("網絡唔通，遲啲再試"); });
+  .catch(function(){ btn.disabled = false; announce("網絡唔通，留言唔成，遲啲再試"); if (window.Android) Android.toast("網絡唔通，遲啲再試"); });
 }
 
 // ============ 分享 ============
