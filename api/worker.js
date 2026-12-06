@@ -17,6 +17,21 @@ const hktDate = () => new Date(Date.now() + 8 * 3600 * 1000).toISOString().slice
 // KV 讀取有 ~60s 最終一致窗口，純 KV counter 擋唔住短時間 burst；
 // 加 isolate 內記憶體 counter 實時擋，KV 做跨 isolate 大致限制（上限值會遲 ~60s 生效，可接受）
 const uplMem = new Map();
+// deviceId 格式驗證：app 端係兩個 10 字 hex/alnum 串（~20 字）；擋任意字串灌 star/upl counter namespace
+const devOk = (d) => /^[a-z0-9]{8,64}$/i.test(d);
+// body 上限 16KB：夠 250 項表格有餘，擋大 body 燒 CPU
+async function readBody(req) {
+  const len = parseInt(req.headers.get("content-length") || "0", 10);
+  if (len > 16384) return null;
+  return req.json().catch(() => null);
+}
+// 每 IP 每路徑每分鐘寫入上限（Rate Limiting binding；冇 binding 就跳過）
+async function ipGate(req, env, route) {
+  if (!env.RL) return null;
+  const ip = req.headers.get("CF-Connecting-IP") || "unknown";
+  const r = await env.RL.limit({ key: ip + ":" + route, attempts: 20, period: 60 });
+  return r.success ? null : json({ error: "太密喇，等陣再試" }, 429);
+}
 
 export default {
   async fetch(req, env) {
@@ -24,8 +39,11 @@ export default {
     const url = new URL(req.url);
     const p = url.pathname.replace(/\/+$/, "") || "/";
     try {
-      // GET /tables — 排名榜（星多在前）
+      // GET /tables — 排名榜（星多在前）；Cache API 60s，免每請求逐表讀 KV
       if (req.method === "GET" && p === "/tables") {
+        const cache = caches.default;
+        const hit = await cache.match(url);
+        if (hit) return hit;
         const list = await env.MJFAN_KV.list({ prefix: "table:", limit: 500 });
         const out = [];
         for (const k of list.keys) {
@@ -34,18 +52,23 @@ export default {
             stars: t.stars || 0, comments: (t.comments || []).length, created: t.created });
         }
         out.sort((a, b) => b.stars - a.stars || (a.created < b.created ? 1 : -1));
-        return json({ tables: out });
+        const res = json({ tables: out });
+        res.headers.set("Cache-Control", "public, max-age=60");
+        await cache.put(url, res.clone());
+        return res;
       }
       // POST /tables — 上載一張命名表格
       if (req.method === "POST" && p === "/tables") {
-        const b = await req.json().catch(() => null);
+        const gate = await ipGate(req, env, "tables");
+        if (gate) return gate;
+        const b = await readBody(req);
         if (!b) return json({ error: "bad json" }, 400);
         const name = String(b.name || "").trim().slice(0, 40);
         if (!name) return json({ error: "need name" }, 400);
         if (!Array.isArray(b.items) || b.items.length < 3 || b.items.length > 250)
           return json({ error: "bad items" }, 400);
         const dev = String(b.deviceId || "").slice(0, 64);
-        if (!dev) return json({ error: "need deviceId" }, 400);
+        if (!devOk(dev)) return json({ error: "need deviceId" }, 400);
         // 每機每日最多 5 張（HKT 日期語意，同星投票一致）
         const dkey = dev + ":" + hktDate();
         const ukey = "upl:" + dkey;
@@ -80,9 +103,12 @@ export default {
         if (!t) return json({ error: "not found" }, 404);
         if (req.method === "GET" && !m[2]) return json(t);
         if (req.method === "POST" && m[3] === "star") {
-          const b = await req.json().catch(() => ({}));
+          const gate = await ipGate(req, env, "star");
+          if (gate) return gate;
+          const b = await readBody(req);
+          if (!b) return json({ error: "bad json" }, 400);
           const dev = String(b.deviceId || "").slice(0, 64);
-          if (!dev) return json({ error: "need deviceId" }, 400);
+          if (!devOk(dev)) return json({ error: "need deviceId" }, 400);
           const skey = "star:" + dev + ":" + t.id;
           if ((await env.MJFAN_KV.get(skey)) === hktDate())
             return json({ error: "already voted today" }, 429);
@@ -92,11 +118,14 @@ export default {
           return json({ stars: t.stars });
         }
         if (req.method === "POST" && m[3] === "comment") {
-          const b = await req.json().catch(() => ({}));
+          const gate = await ipGate(req, env, "comment");
+          if (gate) return gate;
+          const b = await readBody(req);
+          if (!b) return json({ error: "bad json" }, 400);
           const name = String(b.name || "").trim().slice(0, 20);
           const text = String(b.text || "").trim().slice(0, 200);
           const dev = String(b.deviceId || "").slice(0, 64);
-          if (!name || !text || !dev) return json({ error: "need name/text/deviceId" }, 400);
+          if (!name || !text || !devOk(dev)) return json({ error: "need name/text/deviceId" }, 400);
           if (await env.MJFAN_KV.get("cmt:" + dev)) return json({ error: "請等一分鐘先再留言" }, 429);
           await env.MJFAN_KV.put("cmt:" + dev, "1", { expirationTtl: 60 });
           t.comments = t.comments || [];
