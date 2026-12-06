@@ -797,8 +797,8 @@ function publish(t){
       announce("已上載到排名");
       if (window.Android) Android.toast("已上載到排名 🏆");
     } else if (res.status === 429) {
-      announce("今日上載得 5 張，聽日再嚟");
-      if (window.Android) Android.toast("今日上載得 5 張，聽日再嚟");
+      announce("今日上載得 5 張，聽日再嚟過");
+      if (window.Android) Android.toast("今日上載得 5 張，聽日再嚟過");
     } else { announce("已存本機；上網未成，遲啲喺我嘅表再上載"); if (window.Android) Android.toast("已存本機；上網未成，遲啲喺我嘅表再上載"); }
   })
   .catch(function(){ if (window.Android) Android.toast("已存本機；上網未成，遲啲喺我嘅表再上載"); });
@@ -811,7 +811,7 @@ function voteNow(){
   var t = currentTable(); if (!t) return;
   var oid = oidOf(t);
   if (!oid) { if (window.Android) Android.toast("上載到排名先俾得星"); return; }
-  if (votedToday(oid)) { if (window.Android) Android.toast("今日俾過星喇，聽日再嚟"); return; }
+  if (votedToday(oid)) { if (window.Android) Android.toast("今日俾過星喇，聽日再嚟過"); return; }
   voteBusy = true;
   if (window.Android) Android.toast("送星中…");
   fetch(API + "/table/" + oid + "/star", { method:"POST", headers:{ "Content-Type":"application/json" },
@@ -827,8 +827,8 @@ function voteNow(){
       if (window.Android) Android.toast("多謝你嘅星！⭐");
     } else if (res.status === 429) {
       setVote(oid); render();
-      announce("今日已經俾過星，聽日再嚟");
-      if (window.Android) Android.toast("今日俾過星喇，聽日再嚟");
+      announce("今日俾過星喇，聽日再嚟過");
+      if (window.Android) Android.toast("今日俾過星喇，聽日再嚟過");
     } else { announce("俾星失敗，遲啲再試"); if (window.Android) Android.toast("俾星失敗，遲啲再試"); }
   })
   .catch(function(){ announce("網絡唔通，俾星唔成，遲啲再試"); if (window.Android) Android.toast("網絡唔通，遲啲再試"); })
