@@ -556,7 +556,7 @@ function fanCell(it){
 }
 
 function renderTable(t){
-  document.getElementById("note").textContent = t.note || "";
+  document.getElementById("note").textContent = (t.kind !== "preset" && t.name) ? "《" + t.name + "》" + (t.note ? " — " + t.note : "") : (t.note || "");
   var meta = document.getElementById("meta");
   if (t.kind === "preset") { meta.style.display = "none"; }
   else {
@@ -666,11 +666,8 @@ function render(){
   else if (curId === "rank") { renderBar(null); renderRank(); }
   else if (!t) {
     if (curId.slice(0,2) === "o:") {
-      document.getElementById("note").textContent = "載入表格中…";
-      document.getElementById("content").innerHTML = '<div class="empty">載入中…</div>';
-      document.getElementById("meta").style.display = "none";
-      document.getElementById("cmts").innerHTML = "";
-      renderBar(null);
+      // 開機還原 o: 表而 cache 失蹤：render 唔會自動 fetch，要喺度叫 loadOnline（否則永久卡「載入中」）
+      if (!loadOnlineBusy(curId.slice(2))) loadOnline(curId.slice(2));
     } else { curId = "hk"; render(); }
   }
   else {
@@ -684,9 +681,21 @@ function render(){
 }
 
 // ============ 網上表載入 ============
+var onlineBusy = {};
+function loadOnlineBusy(oid){ return !!onlineBusy[oid]; }
 function loadOnline(oid){
+  if (onlineBusy[oid]) return;   // 防重複 fetch
+  onlineBusy[oid] = true;
   var c = ocache(oid);
-  if (c) render();
+  if (c) { render(); }
+  else {
+    // 無 cache：顯示載入狀態（開機還原路徑靠呢個，唔係經 switchTo）
+    document.getElementById("note").textContent = "載入表格中…";
+    document.getElementById("content").innerHTML = '<div class="empty">載入中…</div>';
+    document.getElementById("meta").style.display = "none";
+    document.getElementById("cmts").innerHTML = "";
+    renderBar(null);
+  }
   fetch(API + "/table/" + oid).then(function(r){
     if (r.status === 404) throw new Error("notfound");
     return r.json();
@@ -699,7 +708,7 @@ function loadOnline(oid){
       document.getElementById("note").textContent = "載唔到呢張表（可能已刪或者網絡唔通）";
       document.getElementById("content").innerHTML = '<div class="empty">載唔到呢張網上表格。<br>可以去 🏆 排名 揀第二張，或者用返預設表。</div>';
     }
-  });
+  }).then(function(){ delete onlineBusy[oid]; });
 }
 function openOnline(id){ switchTo("o:" + id); }
 function openSaved(id){ switchTo("s:" + id); }
@@ -764,7 +773,7 @@ function saveNewTable(){
   if (name === null) return;
   name = name.trim().slice(0, 40);
   if (!name) { if (window.Android) Android.toast("要有個名先存得"); return; }
-  var nt = { id:"s" + rid(), oid:null, name:name, unit:t.unit, author:myName() || "匿名",
+  var nt = { id:"s" + rid(), kind:"saved", oid:null, name:name, unit:t.unit, author:myName() || "匿名",
     created:new Date().toISOString(), note:t.note || "", published:false, stars:0,
     groups: JSON.parse(JSON.stringify(t.groups)) };
   if (!upsertSaved(nt)) return;
@@ -772,7 +781,7 @@ function saveNewTable(){
   publish(nt);
 }
 function copyAsNew(){ saveNewTable(); }
-function publishSaved(){ var t = currentTable(); if (t && t.kind === "saved" && !t.oid) publish(t); }
+function publishSaved(){ var t = currentTable(); if (t && t.kind !== "preset" && !t.oid) publish(t); }
 function publish(t){
   var items = [];
   t.groups.forEach(function(g){ g.items.forEach(function(it){ items.push({ n:it.n, c:g.name, v:it.v, ex:it.ex ? 1 : 0 }); }); });
@@ -794,11 +803,14 @@ function publish(t){
 }
 
 // ============ 星投票 ============
+var voteBusy = false;
 function voteNow(){
+  if (voteBusy) return;          // in-flight 防護：連撳唔會送出多個 POST
   var t = currentTable(); if (!t) return;
   var oid = oidOf(t);
   if (!oid) { if (window.Android) Android.toast("上載到排名先俾得星"); return; }
   if (votedToday(oid)) { if (window.Android) Android.toast("今日俾過星喇，聽日再嚟"); return; }
+  voteBusy = true;
   if (window.Android) Android.toast("送星中…");
   fetch(API + "/table/" + oid + "/star", { method:"POST", headers:{ "Content-Type":"application/json" },
     body: JSON.stringify({ deviceId: device() }) })
@@ -817,7 +829,8 @@ function voteNow(){
       if (window.Android) Android.toast("今日俾過星喇，聽日再嚟");
     } else { announce("俾星失敗，遲啲再試"); if (window.Android) Android.toast("俾星失敗，遲啲再試"); }
   })
-  .catch(function(){ announce("網絡唔通，俾星唔成，遲啲再試"); if (window.Android) Android.toast("網絡唔通，遲啲再試"); });
+  .catch(function(){ announce("網絡唔通，俾星唔成，遲啲再試"); if (window.Android) Android.toast("網絡唔通，遲啲再試"); })
+  .then(function(){ voteBusy = false; });
 }
 
 // ============ 留言 ============

@@ -3,6 +3,7 @@
 //   table:<id>            -> {id,name,unit,author,created,stars,items:[{n,c,v}],comments:[{n,t,ts}]}
 //   star:<deviceId>:<id>  -> "YYYY-MM-DD" (HKT), TTL 48h — 一機一日一星
 //   cmt:<deviceId>        -> "1", TTL 60s — 留言節流
+//   upl:<deviceId>:<date> -> 該 device 當日（HKT）上載次數，TTL 48h — 每機每日最多 5 張
 const CORS = {
   "Access-Control-Allow-Origin": "*",
   "Access-Control-Allow-Methods": "GET,POST,OPTIONS",
@@ -13,6 +14,9 @@ const json = (o, s = 200) => new Response(JSON.stringify(o), {
   status: s, headers: { "content-type": "application/json;charset=utf-8", ...CORS }
 });
 const hktDate = () => new Date(Date.now() + 8 * 3600 * 1000).toISOString().slice(0, 10);
+// KV 讀取有 ~60s 最終一致窗口，純 KV counter 擋唔住短時間 burst；
+// 加 isolate 內記憶體 counter 實時擋，KV 做跨 isolate 大致限制（上限值會遲 ~60s 生效，可接受）
+const uplMem = new Map();
 
 export default {
   async fetch(req, env) {
@@ -40,12 +44,26 @@ export default {
         if (!name) return json({ error: "need name" }, 400);
         if (!Array.isArray(b.items) || b.items.length < 3 || b.items.length > 250)
           return json({ error: "bad items" }, 400);
+        const dev = String(b.deviceId || "").slice(0, 64);
+        if (!dev) return json({ error: "need deviceId" }, 400);
+        // 每機每日最多 5 張（HKT 日期語意，同星投票一致）
+        const dkey = dev + ":" + hktDate();
+        const ukey = "upl:" + dkey;
+        const kvN = parseInt((await env.MJFAN_KV.get(ukey)) || "0", 10);
+        const memN = uplMem.get(dkey) || 0;
+        const n = Math.max(kvN, memN);
+        if (n >= 5) return json({ error: "今日上載得 5 張，聽日再嚟" }, 429);
+        uplMem.set(dkey, n + 1);
+        if (uplMem.size > 2000) uplMem.clear();
+        await env.MJFAN_KV.put(ukey, String(n + 1), { expirationTtl: 172800 });
         const id = crypto.randomUUID().replace(/-/g, "").slice(0, 10);
+        const items = (Array.isArray(b.items) ? b.items : []).filter(it => it && typeof it === "object");
+        if (items.length < 3) return json({ error: "bad items" }, 400);
         const t = {
           id, name, unit: String(b.unit || "番").slice(0, 4),
           author: (String(b.author || "").trim().slice(0, 20)) || "匿名",
           created: new Date().toISOString(), stars: 0, comments: [],
-          items: b.items.slice(0, 250).map(it => ({
+          items: items.slice(0, 250).map(it => ({
             n: String(it.n || it.name || "").slice(0, 30),
             c: String(it.c || it.cat || "").slice(0, 24),
             v: Math.max(0, Math.min(999, parseInt(it.v, 10) || 0)),
