@@ -2,7 +2,7 @@
 <html lang="zh-Hant">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<meta name="viewport" content="width=device-width, initial-scale=1">
 <title>麻雀番數表</title>
 <style>
   :root{
@@ -15,15 +15,22 @@
   header{padding:18px 16px 6px; text-align:center;}
   header h1{margin:0; font-size:22px; letter-spacing:2px;}
   header p{margin:4px 0 0; color:var(--tx2); font-size:12px;}
-  nav{display:flex; gap:6px; padding:10px 12px; position:sticky; top:0; background:var(--bg); z-index:5;}
+  nav{display:flex; gap:6px; padding:10px 12px 8px;}
   nav button{flex:1; padding:11px 0; border:1px solid var(--line); border-radius:12px;
     background:var(--card); color:var(--tx2); font-size:15px; font-weight:600;}
   nav button.on{background:var(--green); color:#0c1510; border-color:var(--green);}
-  .bar{display:flex; gap:8px; padding:2px 12px 8px;}
-  .bar button{flex:1; padding:10px 0; border:1px solid var(--line); border-radius:10px;
+  .topwrap{position:sticky; top:0; background:var(--bg); z-index:5;}
+  .bar{display:flex; gap:8px; padding:0 12px 10px;}
+  .bar button{flex:1; padding:13px 0; border:1px solid var(--line); border-radius:10px;
     background:var(--card2); color:var(--tx); font-size:14px;}
   .bar button.on{border-color:var(--gold); color:var(--gold);}
   .bar button.warn{border-color:#5a3a34; color:var(--red);}
+  .srch{padding:0 12px 10px;}
+  .srch input{width:100%; padding:11px 12px; border-radius:10px; border:1px solid var(--line);
+    background:var(--card2); color:var(--tx); font-size:14px;}
+  #btn-top{position:fixed; bottom:20px; right:16px; width:46px; height:46px; border-radius:50%;
+    border:1px solid var(--line); background:var(--card2); color:var(--gold); font-size:20px;
+    z-index:6; display:none;}
   .note{margin:0 14px 8px; padding:9px 12px; border-radius:10px; background:var(--card);
         color:var(--tx2); font-size:12.5px; line-height:1.5;}
   table{width:calc(100% - 24px); margin:0 12px 16px; border-collapse:collapse; background:var(--card);
@@ -33,9 +40,9 @@
   tr.exa{background:#241f18;}
   td{padding:11px 10px; font-size:14.5px; vertical-align:middle;}
   td.name{width:38%; font-weight:600;}
-  td.name small{display:block; color:var(--tx2); font-weight:400; font-size:11px; margin-top:2px;}
-  td.desc{color:var(--tx2); font-size:12px; line-height:1.45;}
-  td.fan{width:76px; text-align:center;}
+  td.name small{display:block; color:var(--tx2); font-weight:400; font-size:12px; margin-top:2px;}
+  td.desc{color:var(--tx2); font-size:14px; line-height:1.45;}
+  td.fan{width:76px; text-align:center; white-space:nowrap;}
   .fv{display:inline-block; min-width:52px; padding:6px 8px; border-radius:8px; background:var(--card2);
       color:var(--gold); font-weight:700; font-size:16px; text-align:center;}
   tr.exa .fv{color:var(--red);}
@@ -43,8 +50,12 @@
       background:#141d18; border:1.5px solid var(--gold); border-radius:8px; padding:5px 4px;}
   input.fv::placeholder{color:#5f6f66;}
   .mod{color:var(--tx2); font-size:10px; display:block; margin-top:2px;}
+  .step{display:inline-flex; align-items:center; gap:4px;}
+  .step button{width:32px; height:36px; border-radius:8px; border:1px solid var(--line);
+    background:var(--card2); color:var(--tx); font-size:17px; font-weight:700; padding:0;}
+  .step input.fv{width:46px;}
   .sect{margin:14px 14px 6px; color:var(--gold); font-size:13px; font-weight:700; letter-spacing:1px;}
-  footer{padding:6px 0 28px; text-align:center; color:#5f6f66; font-size:11px; line-height:1.6;}
+  footer{padding:6px 0 28px; text-align:center; color:#5f6f66; font-size:12px; line-height:1.6;}
 </style>
 </head>
 <body>
@@ -52,16 +63,20 @@
   <h1>🀄 麻雀番數表</h1>
   <p>香港 · 台灣 · 日本 番數速查 ＋ 自設番數</p>
 </header>
+<div class="topwrap">
 <nav>
   <button id="tab-hk" class="on" onclick="switchTab('hk')">香港</button>
-  <button id="tab-tw" onclick="switchTab('tw')">台灣</button>
-  <button id="tab-jp" onclick="switchTab('jp')">日本</button>
+  <button id="tab-tw" onclick="switchTab('tw')">台灣（台）</button>
+  <button id="tab-jp" onclick="switchTab('jp')">日本（翻）</button>
 </nav>
 <div class="bar">
   <button id="btn-edit" onclick="toggleEdit()">✏️ 自設番數</button>
   <button id="btn-reset" class="warn" onclick="resetAll()">↺ 還原預設</button>
   <button id="btn-share" onclick="doShare()">📤 分享</button>
 </div>
+<div class="srch"><input id="q" type="search" placeholder="🔍 搜尋番種（例如：清一色）" oninput="onSearch(this.value)"></div>
+</div>
+<button id="btn-top" onclick="toTop()" aria-label="返去頂">↑</button>
 <div class="note" id="note"></div>
 <div id="content"></div>
 <footer>番數僅供參考，各地牌例有異，開打前請同枱講好。<br>自設番數只會儲存喺你部機。</footer>
@@ -214,7 +229,10 @@ const DATA = {
 };
 
 const EXA_LABEL = { hk: "例牌", tw: "", jp: "役滿" };
-const cur = () => localStorage.getItem("mjfan.tab") || "hk";
+function cur(){
+  const t = localStorage.getItem("mjfan.tab");
+  return DATA[t] ? t : "hk";
+}
 let editing = localStorage.getItem("mjfan.edit") === "1";
 
 function customKey(t){ return "mjfan.custom." + t; }
@@ -228,6 +246,7 @@ function setCustom(t, name, v){
 function switchTab(t){
   localStorage.setItem("mjfan.tab", t);
   editing = false; localStorage.setItem("mjfan.edit","0");
+  const q = document.getElementById("q"); if (q) q.value = "";
   render();
 }
 
@@ -239,9 +258,14 @@ function toggleEdit(){
 
 function resetAll(){
   const t = cur();
-  if (window.Android) Android.toast(t === "hk" ? "已還原香港預設番數" : t === "tw" ? "已還原台灣預設台數" : "已還原日本預設番數");
-  setCustom(t, "__clear__", null);
+  const hadCustom = Object.keys(custom(t)).length > 0;
+  if (!hadCustom) {
+    if (window.Android) Android.toast("已經係預設番數");
+    return;
+  }
+  if (!window.confirm("確定還原「" + DATA[t].title + "」全部預設番數？你嘅自設會全部清除。")) return;
   localStorage.removeItem(customKey(t));
+  if (window.Android) Android.toast(t === "hk" ? "已還原香港預設番數" : t === "tw" ? "已還原台灣預設台數" : "已還原日本預設番數");
   render();
 }
 
@@ -249,9 +273,13 @@ function fanCell(t, it, c){
   const name = it[0], def = it[3], isEx = it[4] === 1;
   const v = (c[name] !== undefined) ? c[name] : def;
   if (editing) {
-    return '<td class="fan"><input class="fv" type="number" inputmode="numeric" value="' + v + '" ' +
+    return '<td class="fan"><div class="step">' +
+      '<button onclick="stepVal(this,-1,\'' + esc(name) + '\')" aria-label="減一">−</button>' +
+      '<input class="fv" type="number" inputmode="numeric" value="' + v + '" ' +
       'onchange="onEdit(this,\'' + esc(name) + '\')" ' +
-      'onfocus="this.dataset.old=this.value"></td>';
+      'onfocus="this.dataset.old=this.value">' +
+      '<button onclick="stepVal(this,1,\'' + esc(name) + '\')" aria-label="加一">＋</button>' +
+      '</div></td>';
   }
   const mod = (c[name] !== undefined) ? '<span class="mod">已自設（預設 ' + def + '）</span>' : '';
   return '<td class="fan"><span class="fv">' + v + '</span>' + mod + '</td>';
@@ -259,14 +287,43 @@ function fanCell(t, it, c){
 
 function esc(s){ return s.replace(/'/g, "\\'").replace(/"/g, "&quot;"); }
 
-function onEdit(input, name){
+function applyEdit(input, name, raw){
   const t = cur();
-  let v = parseInt(input.value, 10);
+  if (raw === "") { setCustom(t, name, null); render(); return; }   // 清空＝還原該項預設
+  let v = parseInt(raw, 10);
   if (isNaN(v) || v < 0) { v = 0; }
   const def = findDef(t, name);
   if (def !== null && v === def) setCustom(t, name, null); else setCustom(t, name, v);
   render();
 }
+
+function onEdit(input, name){
+  applyEdit(input, name, input.value.trim());
+}
+
+function stepVal(btn, d, name){
+  const input = btn.parentNode.querySelector("input");
+  const t = cur();
+  const def = findDef(t, name);
+  const c = custom(t);
+  const curv = (c[name] !== undefined) ? c[name] : (def === null ? 0 : def);
+  let v = curv + d;
+  if (v < 0) v = 0;
+  input.value = v;
+  applyEdit(input, name, String(v));
+}
+
+function onSearch(qs){
+  const q = qs.trim();
+  document.querySelectorAll("#content tr").forEach(function(tr){
+    tr.style.display = (!q || tr.textContent.indexOf(q) !== -1) ? "" : "none";
+  });
+}
+
+function toTop(){ window.scrollTo({ top: 0, behavior: "smooth" }); }
+window.addEventListener("scroll", function(){
+  document.getElementById("btn-top").style.display = window.scrollY > 300 ? "block" : "none";
+});
 
 function findDef(t, name){
   for (const g of DATA[t].groups) for (const it of g.items) if (it[0] === name) return it[3];
