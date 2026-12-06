@@ -454,12 +454,6 @@ function fromApi(j){
 }
 
 // ============ 狀態 ============
-var editing = localStorage.getItem("mjfan.edit") === "1";
-// 防呆：editing 狀態滿足唔到「而家張表係預設表」就強制收起（避免對 immutable 表顯示 stepper）
-if (!DATA[curId]) { editing = false; localStorage.setItem("mjfan.edit","0"); }
-var showCmts = false;
-var cmtCache = null;
-var rankCache = null;
 var curId = (function(){
   var last = localStorage.getItem("mjfan.last");
   if (last){
@@ -470,6 +464,14 @@ var curId = (function(){
   if (!last){ var t = localStorage.getItem("mjfan.tab"); if (t && DATA[t]) return t; }
   return "hk";
 })();
+var editing = localStorage.getItem("mjfan.edit") === "1";
+// 防呆：editing 狀態滿足唔到「而家張表係可編輯」就強制收起
+// （注意要喺 curId 賦值之後——之前擺喺前面，var hoisting 令 DATA[curId] 永遠 undefined，
+//  每次開 app 都錯誤咁重設編輯模式；QA Tester 2 捉到）
+if (!DATA[curId] && !isDraftId(curId)) { editing = false; localStorage.setItem("mjfan.edit","0"); }
+var showCmts = false;
+var cmtCache = null;
+var rankCache = null;
 
 // ============ 導航 ============
 function tabLabel(p){ return p==="hk" ? "香港" : p==="hkt" ? "港式台牌" : p==="tw" ? "台灣（台）" : "日本（翻）"; }
@@ -499,7 +501,7 @@ function switchTo(id){
   var c = document.getElementById("content");
   if (c) c.focus({ preventScroll:true });
   if (id.slice(0,2) === "o:") loadOnline(id.slice(2));
-  if (id === "rank") renderRank();
+  // rank 唔使另叫 renderRank——render() 已處理（之前雙叫，GET /tables 發兩次）
 }
 // a11y: 廣播訊息畀螢幕閱讀器（WCAG 4.1.3）
 function announce(msg){ var el = document.getElementById("live"); if (el) el.textContent = msg; }
@@ -525,6 +527,11 @@ function renderBar(t){
     h += '<button class="warn" onclick="resetAll()">↺ 還原預設</button>';
     h += '<button onclick="saveNewTable()">💾 存做新表</button>';
     h += '<button onclick="doShare()">📤 分享</button>';
+  } else if (t && t.draft) {
+    // 未儲存副本：可以改，改完先「存做新表」鎖定
+    h += '<button id="btn-edit" class="'+(editing?"on":"")+'" onclick="toggleEdit()">✏️ 自設番數</button>';
+    h += '<button onclick="saveNewTable()">💾 存做新表</button>';
+    h += '<button onclick="doShare()">📤 分享</button>';
   } else if (t) {
     h += '<button onclick="copyAsNew()">📄 複製做新表</button>';
     var oid = oidOf(t);
@@ -545,7 +552,7 @@ function renderBar(t){
 
 // ============ 渲染 ============
 function fanCell(it){
-  if (DATA[curId] && editing) {
+  if (editing && (DATA[curId] || isDraftId(curId))) {
     return '<td class="fan"><div class="step">' +
       '<button onclick="stepVal(this,-1,\'' + escQ(it.n) + '\')" aria-label="減一">−</button>' +
       '<input class="fv" type="number" inputmode="numeric" value="' + it.v + '" ' +
@@ -600,7 +607,7 @@ function renderMine(){
     l.forEach(function(t){
       h += '<div class="row fltr" onclick="openSaved(\'' + t.id + '\')">' +
         '<div class="rn">' + escH(t.name) + '<small>' + escH(t.author||"匿名") + ' · ' + escH((t.created||"").slice(0,10)) +
-        (t.published ? ' · ⭐ ' + (t.stars||0) : ' · <span class="badge">未上載</span>') + '</small></div>' +
+        (t.draft ? ' · <span class="badge">副本（改緊）</span>' : t.published ? ' · ⭐ ' + (t.stars||0) : ' · <span class="badge">未上載</span>') + '</small></div>' +
         '<div class="rs">' + escH(t.unit||"番") + '</div></div>';
     });
     h += '</div>';
@@ -733,6 +740,13 @@ function resetAll(){
 }
 function applyEdit(input, name, raw){
   var id = curId;
+  // 草稿副本：直接改張表嘅值（唔經 preset custom override）
+  var dt = isDraftId(id) ? getSavedById(id.slice(2)) : null;
+  if (dt) {
+    var dv = parseInt(raw, 10); if (isNaN(dv) || dv < 0) dv = 0;
+    dt.groups.forEach(function(g){ g.items.forEach(function(it){ if (it.n === name) it.v = dv; }); });
+    upsertSaved(dt); render(); return;
+  }
   if (raw === "") { setCustom(id, name, null); render(); return; }
   var v = parseInt(raw, 10);
   if (isNaN(v) || v < 0) v = 0;
@@ -744,6 +758,16 @@ function onEdit(input, name){ applyEdit(input, name, input.value.trim()); }
 function stepVal(btn, d, name){
   var input = btn.parentNode.querySelector("input");
   var id = curId;
+  // 草稿副本：底值係張表自己嗰個值
+  var dt = isDraftId(id) ? getSavedById(id.slice(2)) : null;
+  if (dt) {
+    var bv = 0;
+    dt.groups.forEach(function(g){ g.items.forEach(function(it){ if (it.n === name) bv = it.v; }); });
+    var nv = Math.max(0, bv + d);
+    input.value = nv;
+    applyEdit(input, name, String(nv));
+    return;
+  }
   var def = findDef(id, name);
   var c = custom(id);
   var v = (c[name] !== undefined) ? c[name] : (def === null ? 0 : def);
@@ -770,6 +794,19 @@ window.addEventListener("scroll", function(){
 // ============ 存表／上載 ============
 function saveNewTable(){
   var t = currentTable(); if (!t) return;
+  // 草稿副本：改名就鎖定做正式表
+  if (t.draft) {
+    var name2 = window.prompt("俾呢張表改個名（存咗就改唔到，想改就再複製做新表）：", t.name);
+    if (name2 === null) return;
+    name2 = name2.trim().slice(0, 40);
+    if (!name2) { if (window.Android) Android.toast("要有個名先存得"); return; }
+    t.name = name2; t.draft = false; t.note = "";
+    if (!upsertSaved(t)) return;
+    render();
+    announce("已儲存，呢張表而家鎖定");
+    if (window.Android) Android.toast("已儲存，鎖定喇");
+    return;
+  }
   var defName = t.kind === "preset" ? t.title + "（自訂）" : t.name + "（副本）";
   var name = window.prompt("俾呢張表改個名（存咗就改唔到，想改就複製做新表）：", defName);
   if (name === null) return;
@@ -782,7 +819,6 @@ function saveNewTable(){
   switchTo("s:" + nt.id);
   publish(nt);
 }
-function copyAsNew(){ saveNewTable(); }
 function publishSaved(){ var t = currentTable(); if (t && t.kind !== "preset" && !t.oid) publish(t); }
 function publish(t){
   var items = [];
@@ -803,6 +839,23 @@ function publish(t){
   })
   .catch(function(){ if (window.Android) Android.toast("已存本機；上網未成，遲啲喺我嘅表再上載"); });
 }
+function copyAsNew(){
+  // 複製做新表 → 開一張「未儲存副本」（草稿）：即刻可以改番數，改完撳「存做新表」先鎖定
+  var t = currentTable(); if (!t || DATA[curId] || t.draft) return;
+  var nt = { id:"s" + rid(), kind:"saved", draft:true, oid:null, name:t.name + "（副本）",
+    unit:t.unit, author:myName() || "匿名", created:new Date().toISOString(),
+    note:"未儲存副本：改完番數，撳「💾 存做新表」改名鎖定。", published:false, stars:0,
+    groups: JSON.parse(JSON.stringify(t.groups)) };
+  if (!upsertSaved(nt)) return;
+  switchTo("s:" + nt.id);
+  editing = false;
+  if (window.Android) Android.toast("副本開好，改完撳存做新表");
+}
+function draftById(sid){
+  var t = getSavedById(sid);
+  return (t && t.draft) ? t : null;
+}
+function isDraftId(cid){ return !!(cid && cid.slice(0,2) === "s:" && draftById(cid.slice(2))); }
 
 // ============ 星投票 ============
 var voteBusy = false;
