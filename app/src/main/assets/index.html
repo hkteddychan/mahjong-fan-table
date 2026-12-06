@@ -405,13 +405,20 @@ function setVote(id){ var v = votes(); v[id] = today(); localStorage.setItem("mj
 function votedToday(id){ return votes()[id] === today(); }
 function myName(){ return localStorage.getItem("mjfan.name")||""; }
 function getSaved(){ try { return JSON.parse(localStorage.getItem("mjfan.saved")||"[]"); } catch(e){ return []; } }
-function setSaved(l){ localStorage.setItem("mjfan.saved", JSON.stringify(l)); }
+function setSaved(l){
+  try { localStorage.setItem("mjfan.saved", JSON.stringify(l)); return true; }
+  catch(e){ if (window.Android) Android.toast("儲存空間滿，刪啲舊表先再存"); return false; }
+}
 function getSavedById(id){ var l = getSaved(); for (var i=0;i<l.length;i++) if (l[i].id===id) return l[i]; return null; }
-function upsertSaved(t){ var l = getSaved(); for (var i=0;i<l.length;i++) if (l[i].id===t.id){ l[i]=t; setSaved(l); return; } l.push(t); setSaved(l); }
+function upsertSaved(t){ var l = getSaved(); for (var i=0;i<l.length;i++) if (l[i].id===t.id){ l[i]=t; return setSaved(l); } l.push(t); return setSaved(l); }
 function ocache(id){ try { return JSON.parse(localStorage.getItem("mjfan.on."+id)||"null"); } catch(e){ return null; } }
 function ocacheSet(id,t){ try { localStorage.setItem("mjfan.on."+id, JSON.stringify(t)); } catch(e){} }
 function custom(id){ try { return JSON.parse(localStorage.getItem("mjfan.custom."+id)||"{}"); } catch(e){ return {}; } }
-function setCustom(id,name,v){ var c = custom(id); if (v===null) delete c[name]; else c[name]=v; localStorage.setItem("mjfan.custom."+id, JSON.stringify(c)); }
+function setCustom(id,name,v){
+  var c = custom(id); if (v===null) delete c[name]; else c[name]=v;
+  try { localStorage.setItem("mjfan.custom."+id, JSON.stringify(c)); }
+  catch(e){ if (window.Android) Android.toast("儲存空間滿，改唔到（還原啲自設先）"); }
+}
 function findDef(id,name){ var d = DATA[id]; if(!d) return null; for (var gi=0; gi<d.groups.length; gi++){ var g=d.groups[gi]; for (var ii=0; ii<g.items.length; ii++) if (g.items[ii][0]===name) return g.items[ii][3]; } return null; }
 
 // ============ 統一表格形狀 ============
@@ -730,7 +737,7 @@ function saveNewTable(){
   var nt = { id:"s" + rid(), oid:null, name:name, unit:t.unit, author:myName() || "匿名",
     created:new Date().toISOString(), note:t.note || "", published:false, stars:0,
     groups: JSON.parse(JSON.stringify(t.groups)) };
-  upsertSaved(nt);
+  if (!upsertSaved(nt)) return;
   switchTo("s:" + nt.id);
   publish(nt);
 }
@@ -740,13 +747,15 @@ function publish(t){
   var items = [];
   t.groups.forEach(function(g){ g.items.forEach(function(it){ items.push({ n:it.n, c:g.name, v:it.v, ex:it.ex ? 1 : 0 }); }); });
   return fetch(API + "/tables", { method:"POST", headers:{ "Content-Type":"application/json" },
-    body: JSON.stringify({ name:t.name, unit:t.unit, author:t.author, items:items }) })
-  .then(function(r){ return r.json(); })
-  .then(function(j){
-    if (j && j.id) {
-      t.oid = j.id; t.published = true;
+    body: JSON.stringify({ name:t.name, unit:t.unit, author:t.author, items:items, deviceId: device() }) })
+  .then(function(r){ return r.json().then(function(j){ return { status:r.status, j:j }; }); })
+  .then(function(res){
+    if (res.status === 200 && res.j && res.j.id) {
+      t.oid = res.j.id; t.published = true;
       upsertSaved(t); render();
       if (window.Android) Android.toast("已上載到排名 🏆");
+    } else if (res.status === 429) {
+      if (window.Android) Android.toast("今日上載得 5 張，聽日再嚟");
     } else if (window.Android) Android.toast("已存本機；上網未成，遲啲喺我嘅表再上載");
   })
   .catch(function(){ if (window.Android) Android.toast("已存本機；上網未成，遲啲喺我嘅表再上載"); });
