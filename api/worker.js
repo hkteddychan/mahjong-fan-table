@@ -135,6 +135,55 @@ export default {
           return json({ ok: true, comments: t.comments });
         }
       }
+      // ============ 管理後台 API（X-Admin-Token 認證；token 係 Worker secret env.ADMIN_TOKEN） ============
+      if (p === "/admin" || p.startsWith("/admin/")) {
+        const a = String(env.ADMIN_TOKEN || "");
+        if (a.length < 16) return json({ error: "admin not configured" }, 503);
+        const tok = String(req.headers.get("x-admin-token") || url.searchParams.get("token") || "");
+        let diff = tok.length === a.length ? 0 : 1;
+        for (let i = 0; diff === 0 && i < a.length; i++) diff |= tok.charCodeAt(i) ^ a.charCodeAt(i);
+        if (diff !== 0) return json({ error: "unauthorized" }, 401);
+        // GET /admin/tables — 全部表（含留言全文）
+        if (req.method === "GET" && p === "/admin/tables") {
+          const list = await env.MJFAN_KV.list({ prefix: "table:", limit: 500 });
+          const out = [];
+          for (const k of list.keys) {
+            const t = await env.MJFAN_KV.get(k.name, "json");
+            if (t) out.push(t);
+          }
+          out.sort((a, b) => (a.created < b.created ? 1 : -1));
+          return json({ tables: out });
+        }
+        // GET /admin/stats
+        if (req.method === "GET" && p === "/admin/stats") {
+          const list = await env.MJFAN_KV.list({ prefix: "table:", limit: 500 });
+          let stars = 0, comments = 0, tables = 0;
+          for (const k of list.keys) {
+            const t = await env.MJFAN_KV.get(k.name, "json");
+            if (t) { tables++; stars += t.stars || 0; comments += (t.comments || []).length; }
+          }
+          return json({ tables, stars, comments });
+        }
+        // DELETE /admin/table/:id
+        const md = p.match(/^\/admin\/table\/([a-z0-9]{6,16})$/);
+        if (req.method === "DELETE" && md) {
+          await env.MJFAN_KV.delete("table:" + md[1]);
+          return json({ ok: true, deleted: md[1] });
+        }
+        // DELETE /admin/table/:id/comment?ts=<ISO> — 刪單則留言
+        const mc = p.match(/^\/admin\/table\/([a-z0-9]{6,16})\/comment$/);
+        if (req.method === "DELETE" && mc) {
+          const ts = String(url.searchParams.get("ts") || "");
+          const t = await env.MJFAN_KV.get("table:" + mc[1], "json");
+          if (!t) return json({ error: "not found" }, 404);
+          const before = (t.comments || []).length;
+          t.comments = (t.comments || []).filter(c => c.ts !== ts);
+          if (t.comments.length === before) return json({ error: "comment not found" }, 404);
+          await env.MJFAN_KV.put("table:" + t.id, JSON.stringify(t));
+          return json({ ok: true, comments: t.comments });
+        }
+        return json({ error: "not found" }, 404);
+      }
       return json({ error: "not found" }, 404);
     } catch (e) {
       return json({ error: "server error" }, 500);
