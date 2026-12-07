@@ -1,1 +1,11 @@
 dist/
+.gradle/
+build/
+app/build/
+gradle/
+gradlew*
+local.properties
+.storepass
+release.keystore
+icongen/
+*.bak-*
