@@ -3,6 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#101613">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='12' fill='%23101613'/%3E%3Crect x='13' y='7' width='38' height='50' rx='7' fill='%23e9efe9'/%3E%3Ctext x='32' y='43' font-size='26' text-anchor='middle'%3E%F0%9F%80%84%3C/text%3E%3C/svg%3E">
 <title>麻雀番數表</title>
 <style>
   :root{
@@ -55,7 +57,7 @@
   td{padding:11px 10px; font-size:14.5px; vertical-align:middle;}
   td.name{width:38%; font-weight:600;}
   td.name small{display:block; color:var(--tx2); font-weight:400; font-size:12px; margin-top:2px;}
-  td.desc{color:var(--tx2); font-size:14px; line-height:1.45;}
+  td.desc{color:var(--tx2); font-size:15px; line-height:1.45;}
   td.fan{width:86px; text-align:center; white-space:nowrap;}
   .fv{display:inline-block; min-width:52px; padding:6px 8px; border-radius:8px; background:var(--card2);
       color:var(--gold); font-weight:700; font-size:16px; text-align:center;}
@@ -63,11 +65,12 @@
   input.fv{width:60px; font-size:16px; font-weight:700; text-align:center; color:var(--gold);
       background:#141d18; border:1.5px solid var(--gold); border-radius:8px; padding:5px 4px;}
   input.fv::placeholder{color:#5f6f66;}
-  .mod{color:var(--tx2); font-size:10px; display:block; margin-top:2px;}
-  .step{display:inline-flex; align-items:center; gap:4px;}
-  .step button{width:32px; height:36px; border-radius:8px; border:1px solid var(--line);
-    background:var(--card2); color:var(--tx); font-size:17px; font-weight:700; padding:0;}
-  .step input.fv{width:46px;}
+  .mod{color:var(--tx2); font-size:12.5px; display:block; margin-top:2px;}
+  .step{display:inline-flex; align-items:center; gap:6px;}
+  /* 老人家友善：掣至少 44×48px（Android 建議 48dp），唔好太細 */
+  .step button{width:44px; height:48px; border-radius:10px; border:1px solid var(--line);
+    background:var(--card2); color:var(--tx); font-size:22px; font-weight:700; padding:0;}
+  .step input.fv{width:64px; height:48px; font-size:18px;}
   .sect{margin:14px 14px 2px; color:var(--gold); font-size:13px; font-weight:700; letter-spacing:1px;}
   .rows{margin:6px 12px 12px;}
   .row{display:flex; align-items:center; gap:10px; padding:13px 12px; background:var(--card);
@@ -96,7 +99,32 @@
   .cmtform textarea{min-height:64px; resize:vertical;}
   .cmtform button{align-self:flex-end; padding:10px 18px; border-radius:10px; border:none;
     background:var(--green); color:#0c1510; font-size:14px; font-weight:700; min-height:44px;}
-  footer{padding:6px 0 28px; text-align:center; color:#5f6f66; font-size:12px; line-height:1.6;}
+  footer{padding:6px 0 28px; text-align:center; color:#8a998f; font-size:13px; line-height:1.6;}
+  /* 網頁版 toast（app 版行 Android.toast；同一個函式 uiToast 分流） */
+  #webtoast{position:fixed; left:50%; bottom:76px; transform:translateX(-50%);
+    background:var(--card2); color:var(--tx); padding:11px 18px; border-radius:12px;
+    border:1px solid var(--gold); font-size:15px; z-index:40; max-width:88vw;
+    text-align:center; line-height:1.45; box-shadow:0 6px 20px rgba(0,0,0,.45); pointer-events:none;
+    display:none;}
+  /* 字體大掣（老人友善） */
+  #btn-font{position:fixed; bottom:20px; left:16px; width:46px; height:46px; border-radius:50%;
+    border:1px solid var(--line); background:var(--card2); color:var(--gold); font-size:17px;
+    z-index:6;}
+  body.font-lg td{font-size:16.5px;}
+  body.font-lg td.desc{font-size:17px;}
+  body.font-lg .row{font-size:17px;}
+  body.font-lg .note,body.font-lg .meta{font-size:15.5px;}
+  body.font-lg .cmt{font-size:15.5px;}
+  body.font-lg nav button{font-size:16px;}
+  body.font-lg .bar button{font-size:15.5px;}
+  body.font-lg .empty{font-size:15px;}
+  /* 第一次用提示卡 */
+  .intro{margin:10px 14px; padding:14px; border:1px solid var(--gold); border-radius:12px;
+    background:var(--card); font-size:14.5px; line-height:1.65;}
+  .intro b{color:var(--gold); font-size:15.5px;}
+  .intro ol{margin:8px 0 10px; padding-left:22px;}
+  .intro button{padding:10px 18px; border-radius:10px; border:1px solid var(--gold);
+    background:var(--card2); color:var(--gold); font-size:14.5px; min-height:44px; font-weight:700;}
 </style>
 </head>
 <body>
@@ -110,6 +138,7 @@
 <div class="srch" id="srchwrap"><input id="q" type="search" placeholder="🔍 搜尋" aria-label="搜尋番種或表格" oninput="onSearch(this.value)"></div>
 </div>
 <button id="btn-top" onclick="toTop()" aria-label="返去頂">↑</button>
+<button id="btn-font" onclick="toggleFont()" aria-label="加大／還原字體">A+</button>
 <div class="note" id="note"></div>
 <div class="meta" id="meta" style="display:none"></div>
 <div id="content" tabindex="-1"></div>
@@ -123,6 +152,23 @@
 "use strict";
 // ============ 網上 API ============
 var API = "https://mjfan-api.teddy-spot.workers.dev";
+
+// ============ 統一提示（app 走 Android 橋，網頁版顯示畫面 toast） ============
+function uiToast(msg){
+  if (!msg) return;
+  if (window.Android && window.Android.toast) { window.Android.toast(msg); return; }
+  var t = document.getElementById("webtoast");
+  if (!t) {
+    t = document.createElement("div");
+    t.id = "webtoast";
+    t.setAttribute("role", "status");
+    document.body.appendChild(t);
+  }
+  t.textContent = msg;
+  t.style.display = "block";
+  clearTimeout(uiToast._h);
+  uiToast._h = setTimeout(function(){ t.style.display = "none"; }, 2800);
+}
 
 // ============ 預設表資料 ============
 var DATA = {
@@ -418,7 +464,7 @@ function myName(){ return localStorage.getItem("mjfan.name")||""; }
 function getSaved(){ try { return JSON.parse(localStorage.getItem("mjfan.saved")||"[]"); } catch(e){ return []; } }
 function setSaved(l){
   try { localStorage.setItem("mjfan.saved", JSON.stringify(l)); return true; }
-  catch(e){ if (window.Android) Android.toast("儲存空間滿，刪啲舊表先再存"); return false; }
+  catch(e){ uiToast("儲存空間滿，刪啲舊表先再存"); return false; }
 }
 function getSavedById(id){ var l = getSaved(); for (var i=0;i<l.length;i++) if (l[i].id===id) return l[i]; return null; }
 function upsertSaved(t){ var l = getSaved(); for (var i=0;i<l.length;i++) if (l[i].id===t.id){ l[i]=t; return setSaved(l); } l.push(t); return setSaved(l); }
@@ -428,7 +474,7 @@ function custom(id){ try { return JSON.parse(localStorage.getItem("mjfan.custom.
 function setCustom(id,name,v){
   var c = custom(id); if (v===null) delete c[name]; else c[name]=v;
   try { localStorage.setItem("mjfan.custom."+id, JSON.stringify(c)); }
-  catch(e){ if (window.Android) Android.toast("儲存空間滿，改唔到（還原啲自設先）"); }
+  catch(e){ uiToast("儲存空間滿，改唔到（還原啲自設先）"); }
 }
 function findDef(id,name){ var d = DATA[id]; if(!d) return null; for (var gi=0; gi<d.groups.length; gi++){ var g=d.groups[gi]; for (var ii=0; ii<g.items.length; ii++) if (g.items[ii][0]===name) return g.items[ii][3]; } return null; }
 
@@ -472,6 +518,27 @@ if (!DATA[curId] && !isDraftId(curId)) { editing = false; localStorage.setItem("
 var showCmts = false;
 var cmtCache = null;
 var rankCache = null;
+
+function dismissIntro(){
+  localStorage.setItem("mjfan.seen", "1");
+  var el = document.getElementById("intro");
+  if (el) el.parentNode.removeChild(el);
+  uiToast("好，隨時喺上面揀表");
+}
+// P2-3：字體加大掣（老人家友善），選擇記喺本機
+function toggleFont(){
+  var big = document.body.classList.toggle("font-lg");
+  localStorage.setItem("mjfan.font", big ? "lg" : "");
+  document.getElementById("btn-font").textContent = big ? "A−" : "A+";
+  uiToast(big ? "字體加大咗" : "字體還原");
+}
+function applyFont(){
+  if (localStorage.getItem("mjfan.font") === "lg") {
+    document.body.classList.add("font-lg");
+    var b = document.getElementById("btn-font");
+    if (b) b.textContent = "A−";
+  }
+}
 
 // ============ 導航 ============
 function tabLabel(p){ return p==="hk" ? "香港" : p==="hkt" ? "港式台牌" : p==="tw" ? "台灣（台）" : "日本（翻）"; }
@@ -532,6 +599,7 @@ function renderBar(t){
     h += '<button id="btn-edit" class="'+(editing?"on":"")+'" onclick="toggleEdit()">✏️ 自設番數</button>';
     h += '<button onclick="saveNewTable()">💾 存做新表</button>';
     h += '<button onclick="doShare()">📤 分享</button>';
+    h += '<button class="warn" onclick="discardDraft()">🗑 丟棄副本</button>';
   } else if (t) {
     h += '<button onclick="copyAsNew()">📄 複製做新表</button>';
     var oid = oidOf(t);
@@ -541,10 +609,13 @@ function renderBar(t){
         ' aria-label="'+(voted ? "已投一星，每日限一次" : "投一星，現時 "+(t.stars||0)+" 星")+
         '" onclick="voteNow()">'+(voted ? "⭐ "+(t.stars||0)+"（已投）" : "⭐ 俾星"+(t.stars?" "+t.stars:""))+'</button>';
     } else {
-      h += '<button class="star" disabled title="上載到排名先俾得星">⭐ 俾星</button>';
+      // P2-6：唔好灰咗冇反應——撳下去即刻話「上載到排名先俾得星」
+      h += '<button class="star" onclick="voteNow()" aria-label="上載到排名先俾得星">⭐ 俾星</button>';
     }
     if (oid) h += '<button onclick="toggleCmts()" aria-expanded="'+showCmts+'">💬 留言</button>';
     else h += '<button onclick="publishSaved()">⬆ 上載排名</button>';
+    // P2-4：未上載嘅本機表可以自行刪（已上載嘅表唔畀刪，公開咗就要聯絡管理員）
+    if (!oid && t.kind === "saved") h += '<button class="warn" onclick="deleteSaved()">🗑 刪除</button>';
     h += '<button onclick="doShare()">📤 分享</button>';
   }
   document.getElementById("bar").innerHTML = h;
@@ -601,7 +672,7 @@ function renderMine(){
   var l = getSaved().slice().sort(function(a,b){ return a.created < b.created ? 1 : -1; });
   var h = "";
   if (!l.length) {
-    h = '<div class="empty">仲未有你自己嘅表。<br>喺任何張表撳「💾 存做新表」，改名就存到。</div>';
+    h = '<div class="empty">仲未有你自己嘅表。<br>喺任何張表撳「💾 存做新表」，改名就存到（只存喺你部機）。<br>想公開俾人俾星留言，就喺表入面撳「⬆ 上載排名」。</div>';
   } else {
     h = '<div class="rows">';
     l.forEach(function(t){
@@ -634,7 +705,7 @@ function renderRank(){
 }
 function drawRank(list){
   var h = "";
-  if (!list.length) h = '<div class="empty">仲未有人上載表。<br>做第一個：喺任何張表撳「💾 存做新表」！</div>';
+  if (!list.length) h = '<div class="empty">仲未有人上載表。<br>做第一個：先撳「💾 存做新表」留低你張版，再喺表入面撳「⬆ 上載排名」。</div>';
   else {
     h = '<div class="rows">';
     list.forEach(function(x, i){
@@ -671,6 +742,20 @@ function renderCmts(t){
 function render(){
   renderTabs();
   var t = currentTable();
+  // P2-5：第一次用（未讀過提示卡）喺預設表頂加一張三步提示卡
+  var intro = document.getElementById("intro");
+  if (intro) intro.parentNode.removeChild(intro);
+  if (t && t.kind === "preset" && !localStorage.getItem("mjfan.seen")) {
+    var d = document.createElement("div");
+    d.id = "intro";
+    d.className = "intro";
+    d.innerHTML = '<b>第一次用？照住三步就得</b><ol>' +
+      '<li>上面揀返張你想用嘅番數表</li>' +
+      '<li>撳「✏️ 自設番數」改番數</li>' +
+      '<li>撳「💾 存做新表」留低自己張版（只存喺你部機）</li>' +
+      '</ol><button onclick="dismissIntro()">知道了</button>';
+    document.getElementById("content").parentNode.insertBefore(d, document.getElementById("content"));
+  }
   if (curId === "mine") { renderBar(null); renderMine(); }
   else if (curId === "rank") { renderBar(null); renderRank(); }
   else if (!t) {
@@ -721,6 +806,16 @@ function loadOnline(oid){
 }
 function openOnline(id){ switchTo("o:" + id); }
 function openSaved(id){ switchTo("s:" + id); }
+// P3-4：支援 ?t=<oid> 深連結（網頁版／分享連結直接開到嗰張網上表）
+(function deepLink(){
+  var m = /[?&]t=([a-z0-9]{6,16})/.exec(window.location.search || "");
+  if (!m) return;
+  localStorage.setItem("mjfan.last", "o:" + m[1]);
+  curId = "o:" + m[1];
+  showCmts = false; cmtCache = null;
+  render();
+  loadOnline(m[1]);
+})();
 
 // ============ 編輯（預設表自設番數） ============
 function toggleEdit(){
@@ -732,10 +827,10 @@ function resetAll(){
   if (!DATA[curId]) return;
   var id = curId;
   var hadCustom = Object.keys(custom(id)).length > 0;
-  if (!hadCustom) { if (window.Android) Android.toast("已經係預設番數"); return; }
+  if (!hadCustom) { uiToast("已經係預設番數"); return; }
   if (!window.confirm("確定還原「" + DATA[id].title + "」全部預設番數？你嘅自設會全部清除。")) return;
   localStorage.removeItem("mjfan.custom." + id);
-  if (window.Android) Android.toast("已還原預設番數");
+  uiToast("已還原預設番數");
   render();
 }
 function applyEdit(input, name, raw){
@@ -779,9 +874,24 @@ function stepVal(btn, d, name){
 // ============ 搜尋／返頂 ============
 function onSearch(qs){
   var q = qs.trim();
-  document.querySelectorAll("#content tr, #content .row").forEach(function(el){
-    el.style.display = (!q || el.textContent.indexOf(q) !== -1) ? "" : "none";
+  var rows = document.querySelectorAll("#content tr, #content .row");
+  var shown = 0;
+  rows.forEach(function(el){
+    var ok = (!q || el.textContent.indexOf(q) !== -1);
+    el.style.display = ok ? "" : "none";
+    if (ok) shown++;
   });
+  // P2-1：搵唔到時畀個清楚提示（老人家唔會以為個 app 壞咗）
+  var old = document.getElementById("nores");
+  if (old) old.parentNode.removeChild(old);
+  if (q && shown === 0 && rows.length) {
+    var d = document.createElement("div");
+    d.id = "nores";
+    d.className = "empty";
+    d.innerHTML = '搵唔到「' + escH(q) + '」。<br>撳「🔍 搜尋」清空咗再搵。';
+    var c = document.getElementById("content");
+    c.insertBefore(d, c.firstChild);
+  }
 }
 function toTop(){
   var smooth = !window.matchMedia || !window.matchMedia("(prefers-reduced-motion: reduce)").matches;
@@ -799,28 +909,37 @@ function saveNewTable(){
     var name2 = window.prompt("俾呢張表改個名（存咗就改唔到，想改就再複製做新表）：", t.name);
     if (name2 === null) return;
     name2 = name2.trim().slice(0, 40);
-    if (!name2) { if (window.Android) Android.toast("要有個名先存得"); return; }
+    if (!name2) { uiToast("要有個名先存得"); return; }
     t.name = name2; t.draft = false; t.note = "";
     if (!upsertSaved(t)) return;
     render();
     announce("已儲存，呢張表而家鎖定");
-    if (window.Android) Android.toast("已儲存，鎖定喇");
+    uiToast("已儲存，鎖定喇。想公開就撳「⬆ 上載排名」");
     return;
   }
   var defName = t.kind === "preset" ? t.title + "（自訂）" : t.name + "（副本）";
   var name = window.prompt("俾呢張表改個名（存咗就改唔到，想改就複製做新表）：", defName);
   if (name === null) return;
   name = name.trim().slice(0, 40);
-  if (!name) { if (window.Android) Android.toast("要有個名先存得"); return; }
-  var nt = { id:"s" + rid(), kind:"saved", oid:null, name:name, unit:t.unit, author:myName() || "匿名",
+  if (!name) { uiToast("要有個名先存得"); return; }
+  // 作者名：預設用留言留低嘅名（會公開顯示，喺上載排名時確認）
+  var author = myName() || "匿名";
+  var nt = { id:"s" + rid(), kind:"saved", oid:null, name:name, unit:t.unit, author:author,
     created:new Date().toISOString(), note:t.note || "", published:false, stars:0,
     groups: JSON.parse(JSON.stringify(t.groups)) };
   if (!upsertSaved(nt)) return;
   switchTo("s:" + nt.id);
-  publish(nt);
+  // 存＝只存本機（唔會自動公開上載）。想公開就撳「⬆ 上載排名」，有 confirm 提示。
+  announce("已存喺本機，未上載");
+  uiToast("已存喺本機。想公開排名就撳「⬆ 上載排名」");
 }
 function publishSaved(){ var t = currentTable(); if (t && t.kind !== "preset" && !t.oid) publish(t); }
+var publishBusy = false;
 function publish(t){
+  if (publishBusy) return;           // 防雙擊出兩張重複網上表
+  if (t.oid) { uiToast("呢張表已經上載咗"); return; }
+  if (!window.confirm("上載會公開喺網上排名，其他人可以俾星同留言。\n\n確定上載？")) return;
+  publishBusy = true;
   var items = [];
   t.groups.forEach(function(g){ g.items.forEach(function(it){ items.push({ n:it.n, c:g.name, v:it.v, ex:it.ex ? 1 : 0 }); }); });
   return fetch(API + "/tables", { method:"POST", headers:{ "Content-Type":"application/json" },
@@ -831,13 +950,14 @@ function publish(t){
       t.oid = res.j.id; t.published = true;
       upsertSaved(t); render();
       announce("已上載到排名");
-      if (window.Android) Android.toast("已上載到排名 🏆");
+      uiToast("已上載，去 🏆 排名 睇下你排第幾");
     } else if (res.status === 429) {
       announce("今日上載得 5 張，聽日再嚟過");
-      if (window.Android) Android.toast("今日上載得 5 張，聽日再嚟過");
-    } else { announce("已存本機；上網未成，遲啲喺我嘅表再上載"); if (window.Android) Android.toast("已存本機；上網未成，遲啲喺我嘅表再上載"); }
+      uiToast("今日上載得 5 張，聽日再嚟過");
+    } else { announce("已存本機；上網未成，遲啲喺我嘅表再上載"); uiToast("已存本機；上網未成，遲啲喺我嘅表再上載"); }
   })
-  .catch(function(){ if (window.Android) Android.toast("已存本機；上網未成，遲啲喺我嘅表再上載"); });
+  .catch(function(){ uiToast("已存本機；上網未成，遲啲喺我嘅表再上載"); })
+  .then(function(){ publishBusy = false; });
 }
 function copyAsNew(){
   // 複製做新表 → 開一張「未儲存副本」（草稿）：即刻可以改番數，改完撳「存做新表」先鎖定
@@ -848,12 +968,35 @@ function copyAsNew(){
     groups: JSON.parse(JSON.stringify(t.groups)) };
   if (!upsertSaved(nt)) return;
   switchTo("s:" + nt.id);
-  editing = false;
-  if (window.Android) Android.toast("副本開好，改完撳存做新表");
+  // 副本即刻進入編輯模式（stepper 立即可用），改完撳「💾 存做新表」先鎖定
+  editing = true; localStorage.setItem("mjfan.edit", "1");
+  render();
+  uiToast("副本開好，改完番數撳「💾 存做新表」");
 }
 function draftById(sid){
   var t = getSavedById(sid);
   return (t && t.draft) ? t : null;
+}
+// P2-4：丟棄未儲存副本／刪除未上載嘅本機表
+function removeSavedId(sid){
+  var l = getSaved().filter(function(x){ return x.id !== sid; });
+  return setSaved(l);
+}
+function discardDraft(){
+  var t = currentTable(); if (!t || !t.draft) return;
+  if (!window.confirm("確定丟棄呢個副本？\n（之後可以重新複製做新表）")) return;
+  if (!removeSavedId(t.id)) return;
+  localStorage.removeItem("mjfan.last");
+  switchTo("mine");
+  uiToast("已丟棄副本");
+}
+function deleteSaved(){
+  var t = currentTable(); if (!t || t.kind !== "saved" || t.oid) return;
+  if (!window.confirm("確定刪走《" + t.name + "》？\n（刪咗救唔返，冇上載過）")) return;
+  if (!removeSavedId(t.id)) return;
+  localStorage.removeItem("mjfan.last");
+  switchTo("mine");
+  uiToast("已刪走張表");
 }
 function isDraftId(cid){ return !!(cid && cid.slice(0,2) === "s:" && draftById(cid.slice(2))); }
 
@@ -863,10 +1006,10 @@ function voteNow(){
   if (voteBusy) return;          // in-flight 防護：連撳唔會送出多個 POST
   var t = currentTable(); if (!t) return;
   var oid = oidOf(t);
-  if (!oid) { if (window.Android) Android.toast("上載到排名先俾得星"); return; }
-  if (votedToday(oid)) { if (window.Android) Android.toast("今日俾過星喇，聽日再嚟過"); return; }
+  if (!oid) { uiToast("上載到排名先俾得星"); return; }
+  if (votedToday(oid)) { uiToast("今日俾過星喇，聽日再嚟過"); return; }
   voteBusy = true;
-  if (window.Android) Android.toast("送星中…");
+  uiToast("送星中…");
   fetch(API + "/table/" + oid + "/star", { method:"POST", headers:{ "Content-Type":"application/json" },
     body: JSON.stringify({ deviceId: device() }) })
   .then(function(r){ return r.json().then(function(j){ return { status:r.status, j:j }; }); })
@@ -877,14 +1020,14 @@ function voteNow(){
       else { t.stars = res.j.stars; upsertSaved(t); }
       render();
       announce("多謝你嘅星，呢張表現時 " + (t.stars||0) + " 星");
-      if (window.Android) Android.toast("多謝你嘅星！⭐");
+      uiToast("多謝你嘅星！⭐");
     } else if (res.status === 429) {
       setVote(oid); render();
       announce("今日俾過星喇，聽日再嚟過");
-      if (window.Android) Android.toast("今日俾過星喇，聽日再嚟過");
-    } else { announce("俾星失敗，遲啲再試"); if (window.Android) Android.toast("俾星失敗，遲啲再試"); }
+      uiToast("今日俾過星喇，聽日再嚟過");
+    } else { announce("俾星失敗，遲啲再試"); uiToast("俾星失敗，遲啲再試"); }
   })
-  .catch(function(){ announce("網絡唔通，俾星唔成，遲啲再試"); if (window.Android) Android.toast("網絡唔通，遲啲再試"); })
+  .catch(function(){ announce("網絡唔通，俾星唔成，遲啲再試"); uiToast("網絡唔通，遲啲再試"); })
   .then(function(){ voteBusy = false; });
 }
 
@@ -893,6 +1036,13 @@ function toggleCmts(){
   showCmts = !showCmts;
   if (showCmts) loadCmts();
   render();
+  // P1-2：長表（港式台牌 120+ 項）留言區喺頁底，唔 scroll 落去會以為撳壞咗
+  if (showCmts) setTimeout(function(){
+    var el = document.getElementById("cmts");
+    if (!el) return;
+    var smooth = !window.matchMedia || !window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    el.scrollIntoView({ behavior: smooth ? "smooth" : "auto", block: "start" });
+  }, 30);
 }
 function loadCmts(){
   var t = currentTable(); var oid = oidOf(t);
@@ -910,8 +1060,8 @@ function postCmt(){
   if (!nameEl || !textEl) return;
   var name = nameEl.value.trim().slice(0, 20), text = textEl.value.trim().slice(0, 200);
   nameEl.removeAttribute("aria-invalid"); textEl.removeAttribute("aria-invalid");
-  if (!name) { nameEl.setAttribute("aria-invalid","true"); announce("留言記得留個名"); if (window.Android) Android.toast("留言記得留個名"); nameEl.focus(); return; }
-  if (!text) { textEl.setAttribute("aria-invalid","true"); announce("打啲留言先"); if (window.Android) Android.toast("打啲留言先"); return; }
+  if (!name) { nameEl.setAttribute("aria-invalid","true"); announce("留言記得留個名"); uiToast("留言記得留個名"); nameEl.focus(); return; }
+  if (!text) { textEl.setAttribute("aria-invalid","true"); announce("打啲留言先"); uiToast("打啲留言先"); return; }
   var t = currentTable(); var oid = oidOf(t);
   if (!oid) return;
   localStorage.setItem("mjfan.name", name);
@@ -922,10 +1072,10 @@ function postCmt(){
   .then(function(r){ return r.json(); })
   .then(function(j){
     btn.disabled = false;
-    if (j.ok) { cmtCache = j.comments; textEl.value = ""; render(); announce("留言出咗"); if (window.Android) Android.toast("留言出咗"); }
-    else { announce(j.error || "留言失敗，遲啲再試"); if (window.Android) Android.toast(j.error || "留言失敗，遲啲再試"); }
+    if (j.ok) { cmtCache = j.comments; textEl.value = ""; render(); announce("留言出咗"); uiToast("留言出咗"); }
+    else { announce(j.error || "留言失敗，遲啲再試"); uiToast(j.error || "留言失敗，遲啲再試"); }
   })
-  .catch(function(){ btn.disabled = false; announce("網絡唔通，留言唔成，遲啲再試"); if (window.Android) Android.toast("網絡唔通，遲啲再試"); });
+  .catch(function(){ btn.disabled = false; announce("網絡唔通，留言唔成，遲啲再試"); uiToast("網絡唔通，遲啲再試"); });
 }
 
 // ============ 分享 ============
@@ -943,6 +1093,8 @@ function shareText(t){
     g.items.forEach(function(it){ lines += it.n + "：" + it.v + unit + "\n"; });
   });
   lines += "\n由《麻雀番數表》app 分享";
+  if (t.kind === "online" || t.oid)
+    lines += "\n網址：https://mjfan-web.teddy-spot.workers.dev/?t=" + (t.kind === "online" ? t.id : t.oid);
   return lines;
 }
 function doShare(){
@@ -955,10 +1107,11 @@ function doShare(){
 function copyFallback(text){
   var ta = document.createElement("textarea");
   ta.value = text; document.body.appendChild(ta); ta.select();
-  try { document.execCommand("copy"); if (window.Android) Android.toast("已複製，貼俾朋友啦"); } catch(e){}
+  try { document.execCommand("copy"); uiToast("已複製，貼俾朋友啦"); } catch(e){}
   document.body.removeChild(ta);
 }
 
+applyFont();
 render();
 </script>
 </body>

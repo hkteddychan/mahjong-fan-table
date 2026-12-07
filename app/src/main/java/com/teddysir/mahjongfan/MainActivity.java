@@ -1,14 +1,18 @@
 package com.teddysir.mahjongfan;
 
 import android.app.Activity;
+import android.app.AlertDialog;
 import android.content.Intent;
 import android.os.Bundle;
 import android.webkit.JavascriptInterface;
+import android.webkit.JsPromptResult;
+import android.webkit.JsResult;
 import android.webkit.WebChromeClient;
 import android.webkit.WebResourceResponse;
 import android.webkit.WebSettings;
 import android.webkit.WebView;
 import android.webkit.WebViewClient;
+import android.widget.EditText;
 import android.widget.Toast;
 
 import androidx.webkit.WebViewAssetLoader;
@@ -32,7 +36,39 @@ public class MainActivity extends Activity {
         s.setDomStorageEnabled(true);
         s.setDatabaseEnabled(true);
         s.setAllowFileAccess(false);
-        web.setWebChromeClient(new WebChromeClient()); // 等 JS confirm/alert 彈到（還原預設確認用）
+        // 自訂 confirm／prompt 彈窗（唔用 WebView 預設，唔會喺標題顯示
+        // appassets.androidplatform.net 呢類英文 origin；老人家見到英文會懵）
+        web.setWebChromeClient(new WebChromeClient() {
+            @Override
+            public boolean onJsConfirm(WebView view, String url, String message, JsResult result) {
+                new AlertDialog.Builder(MainActivity.this)
+                        .setTitle("麻雀番數表")
+                        .setMessage(message)
+                        .setPositiveButton("好", (d, w) -> result.confirm())
+                        .setNegativeButton("唔使", (d, w) -> result.cancel())
+                        .setOnCancelListener(d -> result.cancel())
+                        .show();
+                return true;
+            }
+
+            @Override
+            public boolean onJsPrompt(WebView view, String url, String message, String defaultValue, JsPromptResult result) {
+                EditText input = new EditText(MainActivity.this);
+                input.setText(defaultValue == null ? "" : defaultValue);
+                input.setSingleLine(true);
+                int pad = (int) (16 * getResources().getDisplayMetrics().density);
+                input.setPadding(pad, pad, pad, pad);
+                new AlertDialog.Builder(MainActivity.this)
+                        .setTitle("麻雀番數表")
+                        .setMessage(message)
+                        .setView(input)
+                        .setPositiveButton("好", (d, w) -> result.confirm(input.getText().toString()))
+                        .setNegativeButton("取消", (d, w) -> result.cancel())
+                        .setOnCancelListener(d -> result.cancel())
+                        .show();
+                return true;
+            }
+        });
         web.setWebViewClient(new WebViewClient() {
             @Override
             public WebResourceResponse shouldInterceptRequest(WebView view, android.webkit.WebResourceRequest request) {
