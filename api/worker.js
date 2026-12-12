@@ -33,12 +33,210 @@ async function ipGate(req, env, route) {
   return r.success ? null : json({ error: "太密喇，等陣再試" }, 429);
 }
 
+
+// ============ v2.2：健康檢查／規則預設／房間同步 ============
+// 房間儲存：有綁 MAHJONG_ROOMS KV 就用 KV（24 小時 TTL），
+// 未綁就退回 isolate 記憶體 Map（重啟即失，僅作開發／未綁定時後備）。
+const VERSION = "2.2.0";
+const ROOM_TTL_SEC = 86400;
+const ROOM_HISTORY_CAP = 100;
+const memRooms = new Map(); // code -> room（含 expiresAt，毫秒）
+
+const RULES = {
+  announcement: "麻雀計番 v2.2：香港番／台灣台預設已更新，房間同步上線，入房碼六位數字。",
+  presets: {
+    hk: {
+      id: "hk", name: "香港麻雀（新章）", unit: "番", minFan: 3, cap: 10,
+      note: "大部分枱 3 番起糊、10 番爆棚；番數可疊加，例牌獨立計算。",
+      items: [
+        { name: "平糊", fan: 1 }, { name: "門前清", fan: 1 }, { name: "自摸", fan: 1 },
+        { name: "三元牌刻子", fan: 1 }, { name: "門風刻", fan: 1 }, { name: "圈風刻", fan: 1 },
+        { name: "無花", fan: 1 }, { name: "正花", fan: 1 }, { name: "搶槓", fan: 1 },
+        { name: "海底撈月", fan: 1 }, { name: "槓上開花", fan: 2 }, { name: "一台花", fan: 2 },
+        { name: "對對糊", fan: 3 }, { name: "混一色", fan: 3 }, { name: "花糊", fan: 3 },
+        { name: "花幺九", fan: 4 }, { name: "小三元", fan: 5 }, { name: "小四喜", fan: 6 },
+        { name: "清一色", fan: 7 }, { name: "大三元", fan: 8 }, { name: "坎坎糊", fan: 8 },
+        { name: "字一色", fan: 10 }, { name: "清幺九", fan: 10 }, { name: "九蓮寶燈", fan: 10 },
+        { name: "大四喜", fan: 13 }, { name: "十三幺", fan: 13 }, { name: "十八羅漢", fan: 13 },
+        { name: "天糊", fan: 13 }, { name: "地糊", fan: 13 }, { name: "人糊", fan: 13 },
+      ],
+    },
+    tw: {
+      id: "tw", name: "台灣麻將（十六張）", unit: "台", minFan: 0, cap: null,
+      note: "十六張台灣牌逐台相加、唔設封頂；各枱有出入，開枱前講定。",
+      items: [
+        { name: "門清", fan: 1 }, { name: "自摸", fan: 1 }, { name: "門清一摸三", fan: 3 },
+        { name: "平胡", fan: 2 }, { name: "碰碰胡", fan: 4 }, { name: "混一色", fan: 4 },
+        { name: "清一色", fan: 8 }, { name: "小三元", fan: 4 }, { name: "大三元", fan: 8 },
+        { name: "小四喜", fan: 8 }, { name: "大四喜", fan: 16 }, { name: "字一色", fan: 16 },
+        { name: "三暗刻", fan: 2 }, { name: "四暗刻", fan: 5 }, { name: "五暗刻", fan: 8 },
+        { name: "全求人", fan: 2 }, { name: "半求人", fan: 1 }, { name: "海底撈月", fan: 1 },
+        { name: "河底撈魚", fan: 1 }, { name: "槓上開花", fan: 1 }, { name: "搶槓", fan: 1 },
+        { name: "花牌", fan: 1 }, { name: "正花", fan: 1 }, { name: "天聽", fan: 8 },
+        { name: "地聽", fan: 8 }, { name: "人胡", fan: 8 },
+      ],
+    },
+  },
+};
+
+const roomCodeOk = (c) => /^\d{3}-\d{3}$/.test(c);
+// 接受 "123456" 或 "123-456"，統一成 "123-456"；格式唔啱回 null
+function normRoomCode(raw) {
+  const d = String(raw || "").replace(/[\s-]/g, "");
+  return /^\d{6}$/.test(d) ? d.slice(0, 3) + "-" + d.slice(3) : null;
+}
+function newRoomCode() {
+  const buf = new Uint32Array(1);
+  crypto.getRandomValues(buf);
+  const d = String(buf[0] % 1000000).padStart(6, "0");
+  return d.slice(0, 3) + "-" + d.slice(3);
+}
+const cleanName = (v, dflt) => String(v == null ? "" : v).trim().slice(0, 20) || dflt;
+function cleanState(v) {
+  if (!v || typeof v !== "object" || Array.isArray(v)) return {};
+  const out = {};
+  for (const k of Object.keys(v).slice(0, 32)) {
+    if (k === "history") continue; // history 獨立管理並封頂
+    const val = v[k];
+    if (typeof val === "number" && Number.isFinite(val)) out[k] = val;
+    else if (typeof val === "boolean") out[k] = val;
+    else if (typeof val === "string") out[k] = val.slice(0, 200);
+    else if (Array.isArray(val)) out[k] = val.slice(0, 64).map(x =>
+      typeof x === "number" && Number.isFinite(x) ? x : String(x == null ? "" : x).slice(0, 60));
+  }
+  return out;
+}
+function cleanHistoryEntry(v) {
+  if (!v || typeof v !== "object" || Array.isArray(v)) return null;
+  const out = { ts: new Date().toISOString() };
+  for (const k of Object.keys(v).slice(0, 16)) {
+    const val = v[k];
+    if (typeof val === "number" && Number.isFinite(val)) out[k] = val;
+    else if (typeof val === "boolean") out[k] = val;
+    else if (typeof val === "string") out[k] = val.slice(0, 200);
+  }
+  return out;
+}
+async function roomGet(env, code) {
+  if (env.MAHJONG_ROOMS) return env.MAHJONG_ROOMS.get("room:" + code, "json");
+  const r = memRooms.get(code);
+  if (!r) return null;
+  if (r.expiresAt && r.expiresAt < Date.now()) { memRooms.delete(code); return null; }
+  return r;
+}
+async function roomPut(env, room) {
+  room.updatedAt = new Date().toISOString();
+  if (env.MAHJONG_ROOMS) {
+    await env.MAHJONG_ROOMS.put("room:" + room.code, JSON.stringify(room),
+      { expirationTtl: ROOM_TTL_SEC });
+  } else {
+    room.expiresAt = Date.now() + ROOM_TTL_SEC * 1000;
+    if (memRooms.size >= 5000 && !memRooms.has(room.code)) {
+      memRooms.delete(memRooms.keys().next().value); // 淘汰最舊，防記憶體無限增長
+    }
+    memRooms.set(room.code, room);
+  }
+  return room;
+}
+const publicRoom = (r) => {
+  if (!r) return null;
+  const { expiresAt, ...rest } = r;
+  return rest;
+};
+
 export default {
   async fetch(req, env) {
     if (req.method === "OPTIONS") return new Response(null, { headers: CORS });
     const url = new URL(req.url);
     const p = url.pathname.replace(/\/+$/, "") || "/";
     try {
+      // ---- v2.2 新路徑（/api 前綴）----
+      if (req.method === "GET" && p === "/api/health") {
+        return json({ status: "ok", storage: env.MAHJONG_ROOMS ? "kv" : "memory",
+          version: VERSION, time: new Date().toISOString() });
+      }
+      if (req.method === "GET" && p === "/api/rules") {
+        return json({ version: VERSION, announcement: RULES.announcement,
+          presets: RULES.presets, hk: RULES.presets.hk, tw: RULES.presets.tw });
+      }
+      if (req.method === "POST" && p === "/api/room/create") {
+        const gate = await ipGate(req, env, "room-create");
+        if (gate) return gate;
+        const b = (await readBody(req)) || {};
+        const rules = b.rules === "tw" ? "tw" : "hk";
+        let code = null;
+        for (let i = 0; i < 10 && !code; i++) {
+          const cand = newRoomCode();
+          if (!(await roomGet(env, cand))) code = cand;
+        }
+        if (!code) return json({ error: "房間碼產生失敗，請再試" }, 503);
+        const host = cleanName(b.name || b.host, "房主");
+        const room = {
+          code, rules, version: 1,
+          createdAt: new Date().toISOString(), updatedAt: new Date().toISOString(),
+          players: [{ name: host, seat: 0, host: true }],
+          state: cleanState(b.state), history: [],
+        };
+        await roomPut(env, room);
+        return json({ code, room: publicRoom(room) }, 201);
+      }
+      const mr = p.match(/^\/api\/room\/([^/]+)(\/(join|sync))?$/);
+      if (mr) {
+        const code = normRoomCode(decodeURIComponent(mr[1]));
+        if (!code || !roomCodeOk(code)) return json({ error: "房間碼格式唔啱（六位數字）" }, 400);
+        const room = await roomGet(env, code);
+        if (!room) return json({ error: "房間唔存在或已過期" }, 404);
+        if (req.method === "GET" && !mr[2]) return json({ code, room: publicRoom(room) });
+        if (req.method === "POST" && mr[3] === "join") {
+          const gate = await ipGate(req, env, "room-join");
+          if (gate) return gate;
+          const b = (await readBody(req)) || {};
+          const name = cleanName(b.name, "玩家");
+          room.players = Array.isArray(room.players) ? room.players.slice(0, 4) : [];
+          let player = room.players.find(pl => pl && pl.name === name);
+          if (!player) {
+            if (room.players.length >= 4) return json({ error: "房間已滿（四位玩家）" }, 409);
+            const used = new Set(room.players.map(pl => pl.seat));
+            let seat = 0;
+            while (used.has(seat)) seat++;
+            player = { name, seat, host: false };
+            room.players.push(player);
+            room.version = (room.version || 1) + 1;
+            await roomPut(env, room);
+          }
+          return json({ code, player, room: publicRoom(room) });
+        }
+        if (req.method === "POST" && mr[3] === "sync") {
+          const gate = await ipGate(req, env, "room-sync");
+          if (gate) return gate;
+          const b = await readBody(req);
+          if (!b || typeof b !== "object") return json({ error: "bad json" }, 400);
+          if (typeof b.baseVersion === "number" && b.baseVersion !== (room.version || 1))
+            return json({ error: "版本衝突，請重新載入房間", room: publicRoom(room) }, 409);
+          if (b.state !== undefined) room.state = cleanState(b.state);
+          if (b.rules === "hk" || b.rules === "tw") room.rules = b.rules;
+          room.history = Array.isArray(room.history) ? room.history : [];
+          const entry = cleanHistoryEntry(b.historyEntry || b.entry);
+          if (entry) room.history.push(entry);
+          if (Array.isArray(b.history)) {
+            for (const h of b.history.slice(-ROOM_HISTORY_CAP)) {
+              const e = cleanHistoryEntry(h);
+              if (e) room.history.push(e);
+            }
+          }
+          if (room.history.length > ROOM_HISTORY_CAP)
+            room.history = room.history.slice(-ROOM_HISTORY_CAP);
+          room.version = (room.version || 1) + 1;
+          await roomPut(env, room);
+          return json({ code, version: room.version, room: publicRoom(room) });
+        }
+        return json({ error: "not found" }, 404);
+      }
+      // 舊路徑需要 MJFAN_KV；未綁定時回 503 而唔係 500 崩潰
+      if ((p === "/tables" || p.startsWith("/table/") || p === "/admin" || p.startsWith("/admin/"))
+          && !env.MJFAN_KV) {
+        return json({ error: "storage not configured" }, 503);
+      }
       // GET /tables — 排名榜（星多在前）；Cache API 60s，免每請求逐表讀 KV
       if (req.method === "GET" && p === "/tables") {
         const cache = caches.default;

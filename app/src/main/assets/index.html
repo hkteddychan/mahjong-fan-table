@@ -1,1118 +1,1296 @@
 <!DOCTYPE html>
-<html lang="zh-Hant">
+<html lang="zh-Hant" data-theme="auto">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="theme-color" content="#101613">
-<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='12' fill='%23101613'/%3E%3Crect x='13' y='7' width='38' height='50' rx='7' fill='%23e9efe9'/%3E%3Ctext x='32' y='43' font-size='26' text-anchor='middle'%3E%F0%9F%80%84%3C/text%3E%3C/svg%3E">
-<title>麻雀番數表</title>
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0F5C4C">
+<title>麻雀番數表 · Mahjong Fan Table</title>
 <style>
-  :root{
-    --bg:#101613; --card:#1b2420; --card2:#22302a; --line:#2e3d36;
-    --gold:#e8c15a; --green:#3fae7a; --red:#e06a5a; --tx:#e9efe9; --tx2:#b3c4ba;
+:root{
+  --bg:#F7F5F0; --card:#FFFFFF; --tile-bg:#FAF8F5; --primary:#0F5C4C;
+  --gold:#C8963E; --crimson:#C93B2B; --text:#1A211E; --muted:#5E6B66;
+  --line:#E4DED2; --soft:#EFEAE0; --on-primary:#FFFFFF; --shadow:0 2px 10px rgba(26,33,30,.08);
+}
+@media (prefers-color-scheme: dark){
+  :root[data-theme="auto"]{
+    --bg:#0B1412; --card:#13221E; --tile-bg:#1A2E29; --primary:#26A688;
+    --gold:#E5B354; --crimson:#FF5A47; --text:#F0F4F2; --muted:#8FA39C;
+    --line:#243A34; --soft:#1A2E29; --on-primary:#06231C; --shadow:0 2px 10px rgba(0,0,0,.35);
   }
-  /* a11y: 全站可見 focus ring（WCAG 2.4.7/2.4.11） */
-  :focus-visible{outline:2px solid var(--gold); outline-offset:2px;}
-  @media (prefers-reduced-motion: reduce){
-    *{scroll-behavior:auto !important; transition:none !important;}
-  }
-  *{box-sizing:border-box; -webkit-tap-highlight-color:transparent;}
-  body{margin:0; background:var(--bg); color:var(--tx);
-       font-family:-apple-system,"Noto Sans TC","Microsoft JhengHei",sans-serif;}
-  header{padding:16px 16px 6px; text-align:center;}
-  header h1{margin:0; font-size:22px; letter-spacing:2px;}
-  header p{margin:4px 0 0; color:var(--tx2); font-size:12px;}
-  .topwrap{position:sticky; top:0; background:var(--bg); z-index:5; padding-bottom:8px;}
-  nav{display:flex; gap:6px; padding:8px 12px 0; overflow-x:auto; -webkit-overflow-scrolling:touch;}
-  nav::-webkit-scrollbar{display:none;}
-  nav button.gap{margin-left:10px;}
-  nav button{flex:none; padding:11px 14px; border:1px solid var(--line); border-radius:12px;
-    background:var(--card); color:var(--tx2); font-size:14.5px; font-weight:600; white-space:nowrap; min-height:45px;}
-  /* a11y: 啟用狀態唔齋靠顏色——綠底＋粗金邊雙重提示（WCAG 1.4.1） */
-  nav button.on{background:var(--green); color:#0c1510; border-color:var(--gold); border-width:2px; font-weight:800;}
-  .bar{display:flex; flex-wrap:wrap; gap:8px; padding:8px 12px 0;}
-  .bar button{flex:1 1 30%; padding:13px 6px; border:1px solid var(--line); border-radius:10px;
-    background:var(--card2); color:var(--tx); font-size:14px; min-height:48px;}
-  .bar button.on{border-color:var(--gold); color:var(--gold);}
-  .bar button.warn{border-color:#5a3a34; color:var(--red);}
-  .bar button.star{border-color:#6a5a2e; color:var(--gold);}
-  .bar button:disabled{opacity:.45;}
-  .srch{padding:8px 12px 0;}
-  .srch input{width:100%; padding:11px 12px; border-radius:10px; border:1px solid var(--line);
-    background:var(--card2); color:var(--tx); font-size:14px;}
-  #btn-top{position:fixed; bottom:20px; right:16px; width:46px; height:46px; border-radius:50%;
-    border:1px solid var(--line); background:var(--card2); color:var(--gold); font-size:20px;
-    z-index:6; display:none;}
-  .note{margin:8px 14px 0; padding:9px 12px; border-radius:10px; background:var(--card);
-        color:var(--tx2); font-size:13.5px; line-height:1.5;}
-  .meta{margin:8px 14px 0; color:var(--tx2); font-size:13px; line-height:1.5;}
-  .meta b{color:var(--gold);}
-  .badge{display:inline-block; padding:2px 8px; border-radius:8px; font-size:11.5px;
-         border:1px solid var(--line); color:var(--tx2); margin-left:6px;}
-  table{width:calc(100% - 24px); margin:10px 12px 4px; border-collapse:separate; border-spacing:0;
-        background:var(--card); border-radius:12px; overflow:hidden;}
-  tr{border-bottom:1px solid var(--line);}
-  tr:last-child{border-bottom:none;}
-  tr.exa{background:#241f18;}
-  td{padding:11px 10px; font-size:14.5px; vertical-align:middle;}
-  td.name{width:38%; font-weight:600;}
-  td.name small{display:block; color:var(--tx2); font-weight:400; font-size:12px; margin-top:2px;}
-  td.desc{color:var(--tx2); font-size:15px; line-height:1.45;}
-  td.fan{width:86px; text-align:center; white-space:nowrap;}
-  .fv{display:inline-block; min-width:52px; padding:6px 8px; border-radius:8px; background:var(--card2);
-      color:var(--gold); font-weight:700; font-size:16px; text-align:center;}
-  tr.exa .fv{color:var(--red);}
-  input.fv{width:60px; font-size:16px; font-weight:700; text-align:center; color:var(--gold);
-      background:#141d18; border:1.5px solid var(--gold); border-radius:8px; padding:5px 4px;}
-  input.fv::placeholder{color:#5f6f66;}
-  .mod{color:var(--tx2); font-size:12.5px; display:block; margin-top:2px;}
-  .step{display:inline-flex; align-items:center; gap:6px;}
-  /* 老人家友善：掣至少 44×48px（Android 建議 48dp），唔好太細 */
-  .step button{width:44px; height:48px; border-radius:10px; border:1px solid var(--line);
-    background:var(--card2); color:var(--tx); font-size:22px; font-weight:700; padding:0;}
-  .step input.fv{width:64px; height:48px; font-size:18px;}
-  .sect{margin:14px 14px 2px; color:var(--gold); font-size:13px; font-weight:700; letter-spacing:1px;}
-  .rows{margin:6px 12px 12px;}
-  .row{display:flex; align-items:center; gap:10px; padding:13px 12px; background:var(--card);
-       border-bottom:1px solid var(--line); font-size:15px; cursor:pointer;}
-  .row:first-child{border-radius:12px 12px 0 0;}
-  .row:last-child{border-radius:0 0 12px 12px; border-bottom:none;}
-  .row .rn{flex:1; font-weight:600;}
-  .row .rn small{display:block; color:var(--tx2); font-weight:400; font-size:12px; margin-top:2px;}
-  .row .rs{color:var(--gold); font-weight:700; font-size:14px; white-space:nowrap;}
-  .rankn{width:26px; height:26px; border-radius:50%; background:var(--card2); color:var(--tx2);
-         display:flex; align-items:center; justify-content:center; font-size:13px; font-weight:700; flex:none;}
-  .rankn.top{background:var(--gold); color:#171207;}
-  .empty{margin:10px 14px; padding:16px 14px; border:1px dashed var(--line); border-radius:12px;
-         color:var(--tx2); font-size:13.5px; line-height:1.6; text-align:center;}
-  .cmts{margin:14px 12px 4px; background:var(--card); border-radius:12px; padding:12px;}
-  .cmts h3{margin:0 0 8px; font-size:14px; color:var(--gold);}
-  .cmt{padding:8px 0; border-bottom:1px solid var(--line); font-size:13.5px; line-height:1.5;}
-  .cmt:last-child{border-bottom:none;}
-  .cmt b{color:var(--tx);}
-  .cmt span{color:var(--tx2); font-size:11px; margin-left:6px;}
-  .cmt p{margin:3px 0 0; color:var(--tx2); word-break:break-word;}
-  .cmtform{margin-top:10px; display:flex; flex-direction:column; gap:8px;}
-  .cmtform input,.cmtform textarea{width:100%; padding:10px 12px; border-radius:10px;
-    border:1px solid var(--line); background:var(--card2); color:var(--tx); font-size:14px;
-    font-family:inherit;}
-  .cmtform textarea{min-height:64px; resize:vertical;}
-  .cmtform button{align-self:flex-end; padding:10px 18px; border-radius:10px; border:none;
-    background:var(--green); color:#0c1510; font-size:14px; font-weight:700; min-height:44px;}
-  footer{padding:6px 0 28px; text-align:center; color:#8a998f; font-size:13px; line-height:1.6;}
-  /* 網頁版 toast（app 版行 Android.toast；同一個函式 uiToast 分流） */
-  #webtoast{position:fixed; left:50%; bottom:76px; transform:translateX(-50%);
-    background:var(--card2); color:var(--tx); padding:11px 18px; border-radius:12px;
-    border:1px solid var(--gold); font-size:15px; z-index:40; max-width:88vw;
-    text-align:center; line-height:1.45; box-shadow:0 6px 20px rgba(0,0,0,.45); pointer-events:none;
-    display:none;}
-  /* 字體大掣（老人友善） */
-  #btn-font{position:fixed; bottom:20px; left:16px; width:46px; height:46px; border-radius:50%;
-    border:1px solid var(--line); background:var(--card2); color:var(--gold); font-size:17px;
-    z-index:6;}
-  body.font-lg td{font-size:16.5px;}
-  body.font-lg td.desc{font-size:17px;}
-  body.font-lg .row{font-size:17px;}
-  body.font-lg .note,body.font-lg .meta{font-size:15.5px;}
-  body.font-lg .cmt{font-size:15.5px;}
-  body.font-lg nav button{font-size:16px;}
-  body.font-lg .bar button{font-size:15.5px;}
-  body.font-lg .empty{font-size:15px;}
-  /* 第一次用提示卡 */
-  .intro{margin:10px 14px; padding:14px; border:1px solid var(--gold); border-radius:12px;
-    background:var(--card); font-size:14.5px; line-height:1.65;}
-  .intro b{color:var(--gold); font-size:15.5px;}
-  .intro ol{margin:8px 0 10px; padding-left:22px;}
-  .intro button{padding:10px 18px; border-radius:10px; border:1px solid var(--gold);
-    background:var(--card2); color:var(--gold); font-size:14.5px; min-height:44px; font-weight:700;}
+}
+:root[data-theme="dark"]{
+  --bg:#0B1412; --card:#13221E; --tile-bg:#1A2E29; --primary:#26A688;
+  --gold:#E5B354; --crimson:#FF5A47; --text:#F0F4F2; --muted:#8FA39C;
+  --line:#243A34; --soft:#1A2E29; --on-primary:#06231C; --shadow:0 2px 10px rgba(0,0,0,.35);
+}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html{touch-action:manipulation}
+body{margin:0;background:var(--bg);color:var(--text);
+  font-family:-apple-system,BlinkMacSystemFont,"Noto Sans TC","PingFang TC","Microsoft JhengHei",sans-serif;
+  padding:env(safe-area-inset-top) env(safe-area-inset-right) 0 env(safe-area-inset-left);}
+button{font:inherit;color:inherit;background:none;border:none;cursor:pointer;touch-action:manipulation}
+input,select{font:inherit;color:var(--text)}
+:focus-visible{outline:2px solid var(--gold);outline-offset:2px}
+header{position:sticky;top:0;z-index:20;background:var(--bg);display:flex;align-items:center;gap:10px;
+  padding:14px 16px 10px;border-bottom:1px solid var(--line)}
+header .logo{width:38px;height:38px;border-radius:9px;background:var(--tile-bg);border:1px solid var(--line);
+  display:flex;align-items:center;justify-content:center;color:var(--primary);font-weight:900;font-size:20px;flex:none}
+header h1{font-size:19px;margin:0;letter-spacing:1px}
+header p{margin:1px 0 0;font-size:11.5px;color:var(--muted)}
+header .sp{flex:1}
+.pill{display:flex;background:var(--soft);border:1px solid var(--line);border-radius:999px;padding:3px}
+.pill button{padding:6px 12px;border-radius:999px;font-size:13px;font-weight:700;color:var(--muted);min-height:34px}
+.pill button.on{background:var(--primary);color:var(--on-primary)}
+.iconbtn{width:40px;height:40px;border-radius:50%;background:var(--card);border:1px solid var(--line);
+  display:flex;align-items:center;justify-content:center;font-size:17px;flex:none}
+main{padding:14px 14px calc(96px + env(safe-area-inset-bottom));max-width:860px;margin:0 auto}
+.screen{display:none}.screen.on{display:block}
+.seg{display:flex;background:var(--soft);border:1px solid var(--line);border-radius:14px;padding:4px;gap:4px;margin-bottom:12px}
+.seg button{flex:1;padding:10px 4px;border-radius:10px;font-weight:700;font-size:14.5px;color:var(--muted);min-height:44px}
+.seg button.on{background:var(--primary);color:var(--on-primary)}
+.search{width:100%;padding:13px 14px;border-radius:14px;border:1px solid var(--line);background:var(--card);
+  font-size:15px;margin-bottom:10px}
+.chips{display:flex;gap:8px;overflow-x:auto;padding-bottom:10px;scrollbar-width:none}
+.chips::-webkit-scrollbar{display:none}
+.chip{flex:none;padding:8px 16px;border-radius:999px;border:1px solid var(--line);background:var(--card);
+  font-size:13.5px;font-weight:700;color:var(--muted);min-height:38px}
+.chip.on{background:var(--gold);border-color:var(--gold);color:#241A05}
+.card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:14px;margin-bottom:12px;box-shadow:var(--shadow)}
+.fancard{cursor:pointer}
+.fancard .top{display:flex;align-items:center;gap:8px}
+.fancard h3{margin:0;font-size:16.5px;flex:1}
+.badge{background:var(--primary);color:var(--on-primary);font-weight:800;font-size:13px;
+  padding:4px 10px;border-radius:999px;white-space:nowrap}
+.badge.big{background:var(--crimson);color:#fff}
+.badge.gold{background:var(--gold);color:#241A05}
+.badge.soft{background:var(--soft);color:var(--muted);border:1px solid var(--line)}
+.fancard p{margin:7px 0 0;color:var(--muted);font-size:13.5px;line-height:1.55}
+.strip{display:flex;gap:3px;flex-wrap:wrap;margin-top:10px;align-items:flex-end}
+.strip svg,.tile svg{width:100%;height:100%;display:block}
+.strip .t{width:34px;height:46px}
+.empty{text-align:center;color:var(--muted);padding:34px 16px;border:1px dashed var(--line);border-radius:16px;line-height:1.7}
+nav#tabs{position:fixed;left:0;right:0;bottom:0;z-index:30;background:var(--card);border-top:1px solid var(--line);
+  display:flex;padding:6px 6px calc(6px + env(safe-area-inset-bottom))}
+nav#tabs button{flex:1;display:flex;flex-direction:column;align-items:center;gap:2px;padding:7px 2px;
+  border-radius:12px;color:var(--muted);font-size:12px;font-weight:700;min-height:52px}
+nav#tabs button svg{width:23px;height:23px}
+nav#tabs button.on{color:var(--primary);background:var(--soft)}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;padding:12px 18px;border-radius:13px;
+  background:var(--primary);color:var(--on-primary);font-weight:800;font-size:15px;min-height:48px}
+.btn.gold{background:var(--gold);color:#241A05}
+.btn.ghost{background:var(--card);color:var(--text);border:1px solid var(--line)}
+.btn.danger{background:var(--crimson);color:#fff}
+.btn.block{width:100%}
+.btn:disabled{opacity:.45}
+.btnrow{display:flex;gap:9px;flex-wrap:wrap;margin:10px 0}
+.btnrow .btn{flex:1}
+h2.sec{font-size:15px;margin:18px 2px 10px;color:var(--primary);letter-spacing:.5px}
+.muted{color:var(--muted)} .small{font-size:12.5px} .crimson{color:var(--crimson)} .goldtx{color:var(--gold)}
+.checkrow{display:flex;align-items:center;gap:11px;padding:12px 4px;border-bottom:1px solid var(--line);cursor:pointer}
+.checkrow:last-child{border-bottom:none}
+.checkrow input{width:23px;height:23px;accent-color:var(--primary);flex:none}
+.checkrow .nm{flex:1;font-weight:600;font-size:15px}
+.checkrow .nm small{display:block;color:var(--muted);font-weight:400;font-size:12px;margin-top:2px;line-height:1.45}
+.checkrow.excluded{opacity:.45}
+.totalbar{position:sticky;bottom:calc(78px + env(safe-area-inset-bottom));z-index:15;background:var(--primary);
+  color:var(--on-primary);border-radius:16px;padding:14px 16px;display:flex;align-items:center;gap:12px;box-shadow:var(--shadow)}
+.totalbar .big{font-size:26px;font-weight:900}
+.totalbar .sp{flex:1}
+.rack{min-height:64px;background:var(--tile-bg);border:1.5px dashed var(--line);border-radius:14px;
+  padding:9px;display:flex;flex-wrap:wrap;gap:4px;align-items:flex-end}
+.rack .t{width:38px;height:52px;position:relative;cursor:pointer;padding:0}
+.rack .t .tag{position:absolute;left:0;right:0;bottom:-1px;font-size:9px;font-weight:800;text-align:center;
+  background:var(--gold);color:#241A05;border-radius:0 0 5px 5px;line-height:1.5}
+.rack .hint{color:var(--muted);font-size:13px;align-self:center;padding:8px}
+.kbd{display:grid;grid-template-columns:repeat(9,1fr);gap:5px}
+.kbd .tile{aspect-ratio:34/46;background:var(--tile-bg);border:1px solid var(--line);border-radius:7px;padding:2px;position:relative}
+.kbd .tile .cnt{position:absolute;top:1px;right:3px;font-size:10px;font-weight:800;color:var(--crimson)}
+.kbd .tile:disabled{opacity:.32}
+.meldrow{display:flex;gap:7px;flex-wrap:wrap;margin:10px 0}
+.meldrow button{flex:1;min-width:60px;padding:10px 4px;border-radius:11px;border:1px solid var(--line);
+  background:var(--card);font-weight:700;font-size:14px;min-height:44px}
+.meldrow button.on{background:var(--gold);border-color:var(--gold);color:#241A05}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.field label{display:block;font-size:12.5px;color:var(--muted);font-weight:700;margin-bottom:5px}
+.field select,.field input{width:100%;padding:11px;border-radius:11px;border:1px solid var(--line);background:var(--card);min-height:46px}
+.condgrid{display:grid;grid-template-columns:1fr 1fr;gap:4px 12px}
+.condgrid label{display:flex;align-items:center;gap:9px;padding:9px 2px;font-size:14.5px;font-weight:600;cursor:pointer}
+.condgrid input{width:21px;height:21px;accent-color:var(--primary)}
+.waitbanner{background:var(--soft);border:1px solid var(--gold);border-radius:14px;padding:12px 14px;margin:12px 0}
+.breakdown div{display:flex;justify-content:space-between;padding:7px 2px;border-bottom:1px solid var(--line);font-size:14.5px}
+.breakdown div:last-child{border-bottom:none}
+.compass{display:grid;grid-template-columns:1fr 1.15fr 1fr;grid-template-rows:auto auto auto;gap:9px;align-items:stretch}
+.seat{background:var(--card);border:1.5px solid var(--line);border-radius:16px;padding:12px 8px;text-align:center;box-shadow:var(--shadow)}
+.seat.dealer{border-color:var(--gold)}
+.seat .wind{font-size:21px;font-weight:900;color:var(--primary)}
+.seat input{width:100%;text-align:center;border:none;background:transparent;font-weight:700;font-size:14.5px;padding:3px 0}
+.seat .score{font-size:21px;font-weight:900;margin-top:2px}
+.seat .score.neg{color:var(--crimson)} .seat .score.pos{color:var(--primary)}
+.centerbox{background:var(--primary);color:var(--on-primary);border-radius:16px;padding:12px 8px;text-align:center;
+  display:flex;flex-direction:column;justify-content:center;gap:3px}
+.centerbox .round{font-size:19px;font-weight:900}
+.centerbox .small{opacity:.85}
+.pos-n{grid-column:2;grid-row:1}.pos-w{grid-column:1;grid-row:2}.pos-c{grid-column:2;grid-row:2}
+.pos-e{grid-column:3;grid-row:2}.pos-s{grid-column:2;grid-row:3}
+.histrow{display:flex;gap:10px;align-items:center;padding:11px 2px;border-bottom:1px solid var(--line);font-size:14px}
+.histrow:last-child{border-bottom:none}
+.bar-wrap{height:12px;background:var(--soft);border-radius:6px;overflow:hidden;flex:1}
+.bar-fill{height:100%;background:var(--primary);border-radius:6px}
+.statgrid{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;text-align:center}
+.statgrid .n{font-size:20px;font-weight:900;color:var(--primary)}
+.setrow{display:flex;align-items:center;gap:12px;padding:13px 2px;border-bottom:1px solid var(--line)}
+.setrow:last-child{border-bottom:none}
+.setrow .lab{flex:1;font-weight:600;font-size:15px}
+.setrow .lab small{display:block;color:var(--muted);font-weight:400;font-size:12px;margin-top:2px;line-height:1.45}
+.setrow select{padding:9px;border-radius:10px;border:1px solid var(--line);background:var(--card);min-height:42px}
+.switch{position:relative;width:52px;height:30px;flex:none}
+.switch input{opacity:0;width:100%;height:100%;position:absolute;margin:0;cursor:pointer;z-index:2}
+.switch .tr{position:absolute;inset:0;background:var(--soft);border:1px solid var(--line);border-radius:999px;transition:.2s}
+.switch .tr::after{content:"";position:absolute;top:3px;left:3px;width:22px;height:22px;border-radius:50%;
+  background:var(--card);border:1px solid var(--line);transition:.2s}
+.switch input:checked + .tr{background:var(--primary)}
+.switch input:checked + .tr::after{left:25px;background:#fff}
+#overlay{position:fixed;inset:0;z-index:50;background:rgba(8,18,15,.55);display:none;align-items:flex-end;justify-content:center}
+#overlay.on{display:flex}
+.sheet{background:var(--bg);width:100%;max-width:640px;max-height:92dvh;overflow-y:auto;border-radius:22px 22px 0 0;
+  padding:10px 18px calc(22px + env(safe-area-inset-bottom))}
+.sheet .grab{width:44px;height:5px;border-radius:3px;background:var(--line);margin:4px auto 12px}
+.sheet h2{margin:0 0 6px;font-size:20px}
+.sheet .x{float:right;width:38px;height:38px;border-radius:50%;background:var(--card);border:1px solid var(--line);font-size:16px}
+.stepper{display:flex;align-items:center;gap:14px;justify-content:center;margin:12px 0}
+.stepper button{width:52px;height:52px;border-radius:50%;background:var(--card);border:1.5px solid var(--line);
+  font-size:24px;font-weight:800}
+.stepper .val{font-size:34px;font-weight:900;min-width:96px;text-align:center}
+.pickgrid{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin:10px 0}
+.pickgrid button{padding:12px 4px;border-radius:12px;border:1.5px solid var(--line);background:var(--card);font-weight:700;min-height:50px}
+.pickgrid button.on{background:var(--primary);color:var(--on-primary);border-color:var(--primary)}
+.pickgrid.two{grid-template-columns:1fr 1fr}
+.matrix{display:grid;grid-template-columns:repeat(3,1fr);gap:9px;margin:12px 0}
+.matrix .field input{text-align:center;font-weight:800}
+#toast{position:fixed;left:50%;transform:translateX(-50%) translateY(20px);bottom:calc(92px + env(safe-area-inset-bottom));
+  z-index:60;background:var(--text);color:var(--bg);padding:11px 20px;border-radius:999px;font-size:14px;font-weight:700;
+  opacity:0;pointer-events:none;transition:.25s;max-width:90vw;text-align:center}
+#toast.on{opacity:1;transform:translateX(-50%)}
+.qrbox{display:flex;justify-content:center;padding:14px;background:#fff;border-radius:16px;border:1px solid var(--line)}
+@media (prefers-reduced-motion:reduce){*{transition:none !important}}
 </style>
 </head>
 <body>
 <header>
-  <h1>🀄 麻雀番數表</h1>
-  <p>香港 · 港式台牌 · 台灣 · 日本 ＋ 自設同網上表格</p>
+  <div class="logo" aria-hidden="true">中</div>
+  <div><h1 id="appTitle">麻雀番數表</h1><p id="appSub">香港番 · 台灣台 · 開枱記帳</p></div>
+  <div class="sp"></div>
+  <div class="pill" role="group" aria-label="Language">
+    <button id="langZh" onclick="setLang('zh')">繁</button>
+    <button id="langEn" onclick="setLang('en')">EN</button>
+  </div>
+  <button class="iconbtn" id="themeBtn" onclick="cycleTheme()" aria-label="Theme">◐</button>
 </header>
-<div class="topwrap">
-<nav id="tabs" role="tablist" aria-label="番數表分頁"></nav>
-<div class="bar" id="bar"></div>
-<div class="srch" id="srchwrap"><input id="q" type="search" placeholder="🔍 搜尋" aria-label="搜尋番種或表格" oninput="onSearch(this.value)"></div>
-</div>
-<button id="btn-top" onclick="toTop()" aria-label="返去頂">↑</button>
-<button id="btn-font" onclick="toggleFont()" aria-label="加大／還原字體">A+</button>
-<div class="note" id="note"></div>
-<div class="meta" id="meta" style="display:none"></div>
-<div id="content" tabindex="-1"></div>
-<div id="cmts"></div>
-<!-- a11y: aria-live 區，畀螢幕閱讀器聽到 toast／載入狀態（WCAG 4.1.3） -->
-<div id="live" aria-live="polite" style="position:absolute;left:-9999px;width:1px;height:1px;overflow:hidden;"></div>
-<footer id="foot">番數僅供參考，各地牌例有異，開打前請同枱講好。<br>
-自設同儲存嘅表只存喺你部機；上載咗嘅表、留言同星數會公開顯示。</footer>
-
+<main>
+  <section class="screen on" id="scr-fan"></section>
+  <section class="screen" id="scr-calc"></section>
+  <section class="screen" id="scr-ledger"></section>
+  <section class="screen" id="scr-settings"></section>
+</main>
+<nav id="tabs" aria-label="Main"></nav>
+<div id="overlay" onclick="if(event.target===this)closeModal()"><div class="sheet" id="sheet" role="dialog" aria-modal="true"></div></div>
+<div id="toast" role="status"></div>
+<script src="mahjong-engine.js"></script>
 <script>
 "use strict";
-// ============ 網上 API ============
-var API = "https://mjfan-api.teddy-spot.workers.dev";
+/* ================= Core: storage, i18n, bridge ================= */
+var $=function(id){return document.getElementById(id)};
+function esc(s){return String(s==null?"":s).replace(/[&<>"']/g,function(c){
+  return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]})}
+function store(k,v){try{if(v===undefined){var r=localStorage.getItem("mj2."+k);
+  return r==null?null:JSON.parse(r)}localStorage.setItem("mj2."+k,JSON.stringify(v))}catch(e){return null}}
+var Bridge=window.AndroidBridge||window.Android||null;
+function bridgeCall(name){if(!Bridge)return;try{var f=Bridge[name];
+  if(typeof f==="function")f.apply(Bridge,[].slice.call(arguments,1))}catch(e){}}
+function vibrate(n){bridgeCall("vibrate",n);
+  if(!Bridge&&navigator.vibrate)navigator.vibrate(n===2?[40,60,40]:15)}
+var toastTimer=null;
+function toast(msg){var el=$("toast");el.textContent=msg;el.classList.add("on");
+  clearTimeout(toastTimer);toastTimer=setTimeout(function(){el.classList.remove("on")},2400)}
+function shareText(text,title){
+  if(Bridge&&(Bridge.shareText||Bridge.share)){bridgeCall(Bridge.shareText?"shareText":"share",text);return}
+  if(navigator.share){navigator.share({title:title||"麻雀番數表",text:text}).catch(function(){});return}
+  copyText(text)}
+function copyText(text){
+  function done(){toast(t("copied"))}
+  if(navigator.clipboard&&navigator.clipboard.writeText){
+    navigator.clipboard.writeText(text).then(done).catch(function(){legacy()});return}
+  legacy();
+  function legacy(){var ta=document.createElement("textarea");ta.value=text;
+    ta.style.position="fixed";ta.style.opacity="0";document.body.appendChild(ta);
+    ta.select();try{document.execCommand("copy");done()}catch(e){toast(text)}
+    document.body.removeChild(ta)}}
 
-// ============ 統一提示（app 走 Android 橋，網頁版顯示畫面 toast） ============
-function uiToast(msg){
-  if (!msg) return;
-  if (window.Android && window.Android.toast) { window.Android.toast(msg); return; }
-  var t = document.getElementById("webtoast");
-  if (!t) {
-    t = document.createElement("div");
-    t.id = "webtoast";
-    t.setAttribute("role", "status");
-    document.body.appendChild(t);
-  }
-  t.textContent = msg;
-  t.style.display = "block";
-  clearTimeout(uiToast._h);
-  uiToast._h = setTimeout(function(){ t.style.display = "none"; }, 2800);
-}
-
-// ============ 預設表資料 ============
-var DATA = {
-  hk: {
-    title: "香港麻雀（新章）",
-    note: "大部分枱 3 番起糊、10 番爆棚（亦有 8 或 13 番）。番數可疊加，例牌獨立計算、唔再疊加其他番種。",
-    groups: [
-      { name: "基本番種", items: [
-        ["平糊","Ping Wu","四組順子＋將眼",1],
-        ["門前清","Concealed Hand","冇上碰槓而食糊",1],
-        ["自摸","Self-Drawn","自己摸到食糊牌",1],
-        ["三元牌刻子","Dragon Pung","中／發／白刻或槓，每組",1],
-        ["門風刻","Seat Wind","自己門風嘅刻或槓",1],
-        ["圈風刻","Prevailing Wind","當圈風嘅刻或槓",1],
-        ["無花","No Flowers","冇任何花牌",1],
-        ["正花","Seat Flower","啱自己個位嘅花，每隻",1],
-        ["搶槓","Robbing a Kong","搶人加槓嗰隻食糊",1],
-        ["海底撈月","Last Tile","食最後一隻牌",1],
-        ["槓上開花","Win on Kong","開槓補牌自摸（連自摸共2）",2],
-        ["一台花","Full Flower Set","集齊梅蘭菊竹或春夏秋冬",2],
-      ]},
-      { name: "中番牌型", items: [
-        ["對對糊","All Pungs","四組全部刻或槓",3],
-        ["混一色","Half Flush","一門數牌＋字牌",3],
-        ["花糊","Flower Hand","集齊七隻花即刻食糊",3],
-        ["花幺九","Mixed Terminals","幺九＋字牌嘅對對糊（包對對糊）",4],
-        ["小三元","Small Three Dragons","兩組三元刻＋三元做眼",5],
-        ["小四喜","Small Four Winds","三組風刻＋風做眼",6],
-        ["清一色","Full Flush","只得一門數牌",7],
-        ["大三元","Great Three Dragons","中發白三組刻",8],
-        ["坎坎糊","All Concealed Pungs","門清對對糊",8],
-        ["連槓開花","Double Kong Win","連開兩槓後自摸",8],
-        ["大花糊","Big Flower Hand","八隻花全齊",8],
-      ]},
-      { name: "例牌（獨立計）", items: [
-        ["字一色","All Honours","全部字牌",10,1],
-        ["清幺九","Pure Terminals","只有幺九嘅對對糊",10,1],
-        ["九蓮寶燈","Nine Gates","門清1112345678999＋同門",10,1],
-        ["大四喜","Great Four Winds","東南西北四組刻",13,1],
-        ["十三幺","Thirteen Orphans","幺九＋字牌各一＋將眼",13,1],
-        ["十八羅漢","All Kongs","四組槓＋將眼",13,1],
-        ["天糊","Heavenly Hand","莊家起手即糊",13,1],
-        ["地糊","Earthly Hand","閒家食莊家第一隻牌",13,1],
-        ["人糊","Human Hand","閒家第一輪自摸",13,1],
-      ]},
-    ]
-  },
-  hkt: {
-    title: "港式台牌（香港計法16張）",
-    note: "香港計法嘅十六張台灣牌：計「番」、逐項相加、唔設封頂；「明／暗」指有上碰同全喺手兩種價。另有即時賞罰（詐胡、一台草、8仙過海等）唔入番數、即時找數。各枱有出入（例如五同順有枱計 60、十六不搭有枱計 80），開枱前講定；唔同可以用自設改。",
-    groups: [
-      { name: "糊牌形式・叮", items: [
-        ["叮","Declared Ready","聽牌宣告，之後摸咩打咩",5],
-        ["門清","Concealed","冇上碰（明暗槓都唔破門清）",5],
-        ["門清一摸","Concealed Self-Drawn","門清兼自摸，唔另計門清／自摸",8],
-        ["門清叮","Concealed Ready","門清狀態宣告叮",10],
-        ["天聽","Heavenly Ready","莊家打第一隻牌前宣告叮",60],
-        ["地聽","Earthly Ready","自己第一巡出牌前宣告叮",40],
-        ["自摸","Self-Drawn","自己摸到食糊",1],
-        ["即食（一發）","Ippatsu","叮後未打牌就埋牌",5],
-      ]},
-      { name: "糊牌基本", items: [
-        ["底","Base","每一副糊都計",5],
-        ["對碰","Two-sided Wait","兩對叫一對",2],
-        ["獨獨","Single Wait","淨叫一隻牌",2],
-        ["假獨","False Single","食卡窿／邊張位",2],
-        ["將眼","Pair of Fives","用二五八做眼",2],
-        ["平胡","All Chows","五組順子＋眼（有字都計）",5],
-        ["無字花大平","Pure Chows","平胡兼無字無花",20],
-        ["缺一門","Two Suits","兩門數牌、冇字",8],
-      ]},
-      { name: "花・字", items: [
-        ["無花","No Flowers","一隻花都冇補",2],
-        ["正花／爛花","Flower","每隻花一樣計",2],
-        ["一台草","One Set of Flowers","集齊春夏秋冬或梅蘭菊竹",3],
-        ["一台花","One-Seat Flowers","集齊自己座位嗰套花",5],
-        ["無字","No Honours","冇風同三元牌",2],
-        ["無字花","No Honours nor Flowers","冇字兼冇花",10],
-        ["字／風刻","Honour Triplet","每組風或三元刻子",2],
-      ]},
-      { name: "一色", items: [
-        ["混一色","Half Flush","一門數牌＋字牌",40],
-        ["清一色","Full Flush","只得一門數牌",100,1],
-        ["四歸一（明）","Four of a Kind, exposed","四隻同牌散兩組（有上碰）",5],
-        ["四歸一（暗）","Four of a Kind, concealed","四隻同牌散兩組（全喺手）",15],
-        ["四歸二（明／暗）","Two Four-of-a-Kinds","兩款四歸一",15],
-        ["四歸四（明／暗）","Four Four-of-a-Kinds","四隻同牌散四組",30],
-        ["般高（明／暗）","Identical Sequences","同門兩組相同順子",5],
-        ["小雙般高（明／暗）","Two Pairs of Sequences","兩對般高",10],
-        ["真雙般高（明／暗）","True Double Iipeiko","兩對般高兼雙姊妹",20],
-        ["一色三同順（明／暗）","Triple Identical Sequence","同門三組相同順子",30],
-        ["一色四同順（明／暗）","Quad Identical Sequence","同門四組相同順子",80,1],
-        ["單色步步高（明／暗）","Running Chows","同門連住三個順子",15],
-        ["二連刻","Two Consecutive Triplets","同門連住兩個刻子",5],
-        ["小三連刻","Small Three Consecutive","二連刻＋接住嗰對眼",15],
-        ["大三連刻","Three Consecutive Triplets","同門連住三個刻子",30],
-      ]},
-      { name: "三色", items: [
-        ["相逢","Cross Sequences","兩門同數順子",3],
-        ["三相逢（明／暗）","Triple Cross","三門同數順子",10],
-        ["四相逢（明／暗）","Quad Cross","同數四組順子",40],
-        ["五相逢（明／暗）","Quint Cross","同數五組順子",80,1],
-        ["雙姊妹","Double Sisters","兩對姊妹",10],
-        ["兩兄弟","Brother Triplets","兩門同數刻子",5],
-        ["小三兄弟","Small Three Brothers","兩兄弟＋第三門做眼",20],
-        ["大三兄弟","Great Three Brothers","三門同數刻子",40],
-        ["小三色連刻","Small Tri-Colour Run","兩門連刻＋第三門眼",10],
-        ["大三色連刻","Tri-Colour Run","三門連住三個刻子",20],
-        ["三色步步高（明／暗）","Tri-Colour Steps","三門夾埋連住三順子",5],
-        ["四同順","Quad Sequence","同數四組順子（任何門）",20],
-        ["五同順","Quint Sequence","同數五組順子（任何門，有枱計60）",40,1],
-      ]},
-      { name: "龍", items: [
-        ["雜龍（明／暗）","Mixed Straight","三門夾埋一二三到七八九",8],
-        ["清龍（明／暗）","Pure Straight","同門 123+456+789",10],
-      ]},
-      { name: "么九", items: [
-        ["斷么九","No Terminals","全部二至八、冇字",8],
-        ["混帶么","Mixed Outer","每組帶么九或字",40],
-        ["全帶么","Pure Outer","每組帶么九、冇字",80],
-        ["混老頭","Mixed Terminals","么九＋字對對糊",100,1],
-        ["清老頭","Pure Terminals","全部么九刻",200,1],
-        ["老少（上）","Little Dragons Run","同門 123＋789",3],
-        ["老少（碰）","Terminal Triplets","同門 111＋999",5],
-        ["缺五","No Fives","冇五、冇字",10],
-        ["小於五","Under Fives","全部一二三四",40],
-        ["大於五","Over Fives","全部六七八九",40],
-      ]},
-      { name: "刻槓", items: [
-        ["明槓","Exposed Kong","明槓每個",2],
-        ["暗槓","Concealed Kong","暗槓每個",5],
-        ["對對糊","All Triplets","五組全刻或槓",40],
-        ["機機糊","Concealed All Triplets","門清自摸對對糊",160,1],
-        ["兩暗刻","Two Concealed Triplets","兩組暗刻",5],
-        ["三暗刻","Three Concealed Triplets","三組暗刻",15],
-        ["四暗刻","Four Concealed Triplets","四組暗刻",30],
-        ["五暗刻","Five Concealed Triplets","五組暗刻",80],
-        ["五槓子","Five Kongs","五組槓",240,1],
-      ]},
-      { name: "字・風", items: [
-        ["小三元","Small Three Dragons","兩組三元刻＋三元眼",40],
-        ["大三元","Great Three Dragons","中發白三組刻",80],
-        ["小三風","Small Three Winds","兩組風刻＋風眼",30],
-        ["大三風","Great Three Winds","三組風刻",60],
-        ["小四喜","Small Four Winds","三組風刻＋風眼",90],
-        ["大四喜","Great Four Winds","東南西北四組刻",120,1],
-        ["字一色","All Honours","全部字牌",160,1],
-      ]},
-      { name: "偶然", items: [
-        ["搶槓","Robbing a Kong","搶人加槓食糊",5],
-        ["海底撈月","Last Tile Draw","自摸最後一隻",10],
-        ["河底撈魚","Last Tile Discard","食最後打出嗰隻",5],
-        ["十子內","Quick Win 10","牌海十隻內埋牌",15],
-        ["七子內","Quick Win 7","牌海七隻內埋牌",30],
-        ["四子內","Quick Win 4","牌海四隻內埋牌",60],
-        ["花摸","Flower Draw","補花後自摸，n口花計2n",2],
-        ["槓摸","Kong Draw","開槓補牌自摸，n槓計5n",5],
-        ["雪上霜（雙響）","Revenge Double","被雙響後自摸返",5],
-        ["雪上冰（三響）","Revenge Triple","被三響後自摸返",10],
-        ["天胡","Heavenly Hand","莊家起手即糊",160,1],
-        ["地糊","Earthly Hand","閒家食莊家第一隻",100,1],
-        ["人糊","Human Hand","第一巡埋牌",100,1],
-      ]},
-      { name: "特殊牌型", items: [
-        ["半求人","Half Beggar","五組落地單吊自摸",15],
-        ["全求人","All Beggar","五組落地食銃",30],
-        ["大雞","Big Chicken","牌面三番自摸保底",40],
-        ["大鴨","Big Duck","牌面兩番食銃保底",20],
-        ["五門齊","All Five Suits","筒索萬風元都有",10],
-        ["七門齊","All Seven Suits","五門齊＋兩套花",15],
-        ["嚦咕嚦咕（明）","Seven Pairs + Triplet, exposed","七對加一刻（有上碰；8對計60）",50],
-        ["嚦咕嚦咕（暗）","Seven Pairs + Triplet, concealed","七對加一刻（全喺手；8對計60）",60],
-        ["十六不搭（明）","Sixteen Unmatched, exposed","十六隻唔搭（有上碰）",50],
-        ["十六不搭（暗）","Sixteen Unmatched, concealed","十六隻唔搭（全喺手；正十六不搭計80）",60],
-        ["十三么","Thirteen Orphans 16-style","么九字各一＋順/刻＋眼",160,1],
-      ]},
-    ]
-  },
-  tw: {
-    title: "台灣麻雀（16張）",
-    note: "算「台」。台數可疊加，結算＝底＋台×台數；自摸三家付、放槍一家付，莊家有份嗰筆再加莊家台。",
-    groups: [
-      { name: "1 台", items: [
-        ["莊家","Dealer","莊家胡、放槍或被自摸多算",1],
-        ["自摸","Self-Drawn","自己摸到",1],
-        ["門清","Concealed","冇吃碰明槓，胡人打",1],
-        ["圈風刻","Prevailing Wind","當圈風嘅刻或槓",1],
-        ["門風刻","Seat Wind","自己門風嘅刻或槓",1],
-        ["三元牌","Dragon Pung","中／發／白刻或槓，每組",1],
-        ["正花","Seat Flower","啱座位嘅花，每張",1],
-        ["獨聽","Single Wait","邊張／中洞／單吊",1],
-        ["搶槓","Robbing a Kong","搶槓食糊",1],
-        ["海底撈月","Last Tile Draw","摸最後一張自摸",1],
-        ["河底撈魚","Last Tile Discard","胡最後一張打出嘅牌",1],
-        ["槓上開花","Win on Kong","槓或補花摸到自摸",1],
-        ["連莊拉莊","Dealer Streak","連N拉N計2N台（連一拉一3台）",1],
-      ]},
-      { name: "2～3 台", items: [
-        ["平胡","All Chows","五組順子、無字無花、兩頭聽、胡人打",2],
-        ["全求人","All Melds","吃到淨一張單吊，胡人打",2],
-        ["三暗刻","Three Concealed Pungs","三組暗刻",2],
-        ["花槓","Flower Set","一套四張花到齊（正花另計）",2],
-        ["門清自摸","Concealed Self-Drawn","門清一摸三，唔另算門清／自摸",3],
-      ]},
-      { name: "4～8 台", items: [
-        ["碰碰胡","All Pungs","五組全刻或槓",4],
-        ["混一色","Half Flush","一門數牌＋字牌",4],
-        ["小三元","Small Three Dragons","兩組三元刻＋三元做眼（唔另算三元牌）",4],
-        ["四暗刻","Four Concealed Pungs","四組暗刻",5],
-        ["清一色","Full Flush","只得一門數牌",8],
-        ["字一色","All Honours","全部字牌",16],
-        ["大三元","Great Three Dragons","中發白三組刻",8],
-        ["小四喜","Small Four Winds","三組風刻＋風做眼",8],
-        ["五暗刻","Five Concealed Pungs","五組暗刻",8],
-        ["七搶一","Seven Flowers Robbed","七張花搶人第八張",8],
-        ["八仙過海","Eight Flowers","八張花全到手",8],
-        ["地聽","Declared Ready","開局即聽並叫牌",4],
-        ["人胡","Hand of Heaven","胡莊家打嘅第一張",8],
-      ]},
-      { name: "16 台以上", items: [
-        ["大四喜","Great Four Winds","東南西北四組刻",16],
-        ["天聽","Heavenly Ready","莊家起手第一張牌已聽並叫",8],
-        ["地胡","Earthly Hand","閒家第一巡自摸",16],
-        ["天胡","Heavenly Hand","莊家補完花未出牌即糊",24],
-      ]},
-    ]
-  },
-  jp: {
-    title: "日本麻雀（立直麻雀）",
-    note: "算「番」。門清限定嘅役，非門清食番會減 1（唔減到 1 番以下）。數番由 1 翻起計，13 翻以上當役滿／累計役滿。",
-    groups: [
-      { name: "1 番", items: [
-        ["立直","Riichi","門清聽牌叫立直",1],
-        ["門前清自摸和","Menzen Tsumo","門清狀態自摸",1],
-        ["斷幺九","Tanyaohai","只有 2–8 數牌",1],
-        ["一盃口","Iipeiko","門清兩組相同順子",1],
-        ["平和","Pinfu","門清四順子＋兩面聽＋數牌雀頭",1],
-        ["役牌","Yakuhai","自風／場風／三元牌刻子，每組",1],
-        ["嶺上開花","Rinshan Kaihou","槓補牌自摸",1],
-        ["搶槓","Chankan","搶人加槓食糊",1],
-        ["海底撈月","Haitei","摸最後一張自摸",1],
-        ["河底撈魚","Houtei","胡最後一張打出嘅牌",1],
-      ]},
-      { name: "2～3 番", items: [
-        ["三色同順","Sanshoku Doujun","三門同數字順子（非門清1番）",2],
-        ["一氣通貫","Ikkitsuukan","同門 123+456+789（非門清1番）",2],
-        ["混全帶幺九","Honchantaiyao","每組都有幺九字（非門清1番）",2],
-        ["七對子","Chiitoitsu","門清七對唔同牌",2],
-        ["對對和","Toitoi","四組刻或槓",2],
-        ["三暗刻","Sanankou","三組暗刻",2],
-        ["三杠子","Sankantsu","三組槓",2],
-        ["三色同刻","Sanshoku Doukou","三門同數字刻子",2],
-        ["混老頭","Honrou","幺九＋字牌嘅對對和",2],
-        ["小三元","Shousangen","兩組三元刻＋三元雀頭",2],
-        ["二盃口","Ryanpeikou","門清兩組一盃口",3],
-        ["純全帶幺九","Junchantaiyao","每組都有幺九（非門清2番）",3],
-        ["混一色","Honitsu","一門數牌＋字牌（非門清2番）",3],
-      ]},
-      { name: "6 番以上", items: [
-        ["清一色","Chinitsu","只得一門數牌（非門清5番）",6],
-      ]},
-      { name: "役滿", items: [
-        ["國士無雙","Kokushi Musou","幺九字各一＋其中一隻做對",13,1],
-        ["九蓮寶燈","Chuuren Poutou","門清1112345678999＋同門",13,1],
-        ["四暗刻","Suuankou","四組暗刻",13,1],
-        ["大三元","Daisangen","中發白三組刻",13,1],
-        ["綠一色","Ryuisou","全綠色牌（索23468＋發）",13,1],
-        ["小四喜","Shousuushii","三組風刻＋風雀頭",13,1],
-        ["字一色","Tsuuisou","全部字牌",13,1],
-        ["清老頭","Chinroutou","全部幺九刻",13,1],
-        ["四槓子","Suukantsu","四組槓",13,1],
-        ["天和","Tenhou","莊家起手即糊",13,1],
-        ["地和","Chiihou","閒家第一巡自摸",13,1],
-      ]},
-    ]
-  },
+var STR={
+ zh:{title:"麻雀番數表",sub:"香港番 · 台灣台 · 開枱記帳",fan:"番數大全",calc:"計番器",
+  ledger:"開枱記帳",settings:"規則設定",hk:"香港番",tw:"台灣台",search:"搜尋牌型…",
+  all:"全部",big:"大牌",addCalc:"＋ 加入計算",rules:"規則",excludes:"不兼計 / 排除",
+  example:"例子",close:"關閉",copied:"已複製",noResult:"搵唔到符合嘅牌型，試下其他關鍵字。",
+  checklist:"快速勾選",builder:"砌牌計番",tw16:"台灣16張",total:"總番數",tai:"總台數",
+  clear:"清除",selected:"已選",waiting:"聽牌",notWaiting:"未聽牌",selfDraw:"自摸",
+  discardWin:"出銃",payout:"派彩",eachPays:"每家俾",shooterPays:"出銃者俾",
+  seatWind:"門風",roundWind:"圈風",conditions:"食糊條件",rackHint:"撳下面啲牌砌你副牌，撳已選嘅牌可以拎走",
+  chow:"吃",pong:"碰",kongOpen:"明槓",kongClosed:"暗槓",flower:"花牌",concealed:"門清",
+  kongWin:"槓上開花",lastTile:"海底撈月",robKong:"搶槓",man:"萬",dots:"筒",bamboo:"索",
+  honors:"字",flowers:"花",room:"房間",multiplayer:"多人房間",recordWin:"記一局",
+  undo:"撤銷上一局",newRound:"新一圈",history:"歷史紀錄",stats:"統計",settle:"結算",
+  dealer:"莊",streak:"連莊",winner:"邊個食糊？",whoDiscarded:"邊個出銃？",
+  fanCount:"番數",importCalc:"用計番器結果",confirm:"確認記錄",cancel:"取消",
+  preview:"派彩預覽",hands:"局數",winRate:"食糊率",avgFan:"平均番數",maxFan:"最高番數",
+  distribution:"番數分佈",ranking:"排名",transfers:"找數安排",share:"分享",downloadPng:"下載收據 PNG",
+  minFan:"起糊番數",cap:"封頂",la:"辣數",halfLa:"半辣上",fullLa:"全辣上",noLa:"無辣",
+  noFlower:"無花加1番",menqing:"門清加1番",fakeWait:"假獨 / 卡窿加番",flowerYao:"花么",
+  baoZimo:"包自摸",matrix:"派彩表（1–13番）",editMatrix:"編輯派彩表",save:"儲存",
+  resetPreset:"回復預設",baseStake:"底注預設",custom:"自訂底注",rotation:"五人輪替 + 買馬",
+  themeAuto:"跟系統",themeLight:"淺色",themeDark:"深色",fanUnit:"番",taiUnit:"台",
+  belowMin:"未夠起糊",capped:"已封頂",optionalSync:"線上同步為可選功能；離線一樣記到帳。",
+  copyInvite:"複製邀請連結",inviteText:"入房一齊記帳",seat:"座位",online:"在線",
+  deleteHand:"刪除",filterAll:"全部",filterSelf:"自摸",filterDiscard:"出銃",
+  noHistory:"未有紀錄，記第一局啦。",even:"啱啱好，唔使找數。",sittingOut:"坐出",
+  rotateNow:"輪替下一位",horses:"買馬（揀馬牌）",horseNote:"食糊時馬牌中獎另計，按枱規派彩。",
+  names5:"五位玩家",enableRotation:"啟用五人輪替",amount:"金額",from:"俾",to:"收",
+  currentCalc:"計番器現時結果",noCalcYet:"計番器未有結果",round:"圈",east:"東",south:"南",
+  west:"西",north:"北",win:"食糊",drawGame:"流局",recordDraw:"記流局",settingsNote:"設定即時儲存喺本機，離線都用得。"},
+ en:{title:"Mahjong Fan Table",sub:"HK fan · Taiwan tai · Score ledger",fan:"Fan Guide",
+  calc:"Calculator",ledger:"Ledger",settings:"Settings",hk:"HK Fan",tw:"Taiwan Tai",
+  search:"Search patterns…",all:"All",big:"Big hands",addCalc:"+ Add to calculator",
+  rules:"Rules",excludes:"Exclusions",example:"Example",close:"Close",copied:"Copied",
+  noResult:"No matching pattern. Try another keyword.",checklist:"Quick checklist",
+  builder:"Tile builder",tw16:"Taiwan 16",total:"Total fan",tai:"Total tai",clear:"Clear",
+  selected:"Selected",waiting:"Waiting on",notWaiting:"Not waiting",selfDraw:"Self-draw",
+  discardWin:"Discard win",payout:"Payout",eachPays:"Each pays",shooterPays:"Discarder pays",
+  seatWind:"Seat wind",roundWind:"Round wind",conditions:"Winning conditions",
+  rackHint:"Tap tiles below to build your hand; tap a selected tile to remove it",
+  chow:"Chow",pong:"Pong",kongOpen:"Open kong",kongClosed:"Closed kong",flower:"Flower",
+  concealed:"Concealed",kongWin:"Kong win",lastTile:"Last tile",robKong:"Rob kong",
+  man:"Man",dots:"Dots",bamboo:"Bamboo",honors:"Honors",flowers:"Flowers",room:"Room",
+  multiplayer:"Multiplayer room",recordWin:"Record hand",undo:"Undo last",newRound:"New round",
+  history:"History",stats:"Stats",settle:"Settle up",dealer:"Dealer",streak:"Dealer streak",
+  winner:"Who won?",whoDiscarded:"Who discarded?",fanCount:"Fan",importCalc:"Use calculator result",
+  confirm:"Record",cancel:"Cancel",preview:"Payout preview",hands:"Hands",winRate:"Win rate",
+  avgFan:"Avg fan",maxFan:"Max fan",distribution:"Fan distribution",ranking:"Ranking",
+  transfers:"Transfers",share:"Share",downloadPng:"Download receipt PNG",minFan:"Minimum fan",
+  cap:"Cap",la:"La (doubling)",halfLa:"Half-la",fullLa:"Full-la",noLa:"No la",
+  noFlower:"+1 for no flowers",menqing:"+1 concealed",fakeWait:"Fake-wait / stuck bonus",
+  flowerYao:"Flower terminals",baoZimo:"Self-draw covered by discarder",
+  matrix:"Payout matrix (1–13 fan)",editMatrix:"Edit payout matrix",save:"Save",
+  resetPreset:"Reset to preset",baseStake:"Base stake preset",custom:"Custom base",
+  rotation:"5-player rotation + horses",themeAuto:"System",themeLight:"Light",themeDark:"Dark",
+  fanUnit:"fan",taiUnit:"tai",belowMin:"Below minimum",capped:"Capped",
+  optionalSync:"Online sync is optional; the ledger works fully offline.",
+  copyInvite:"Copy invite link",inviteText:"Join my scoring room",seat:"Seat",online:"online",
+  deleteHand:"Delete",filterAll:"All",filterSelf:"Self-draw",filterDiscard:"Discard",
+  noHistory:"No hands yet. Record the first one.",even:"All square — no transfers needed.",
+  sittingOut:"Sitting out",rotateNow:"Rotate next player",horses:"Horses (pick horse tiles)",
+  horseNote:"Winning horse tiles pay extra per table rules.",names5:"Five players",
+  enableRotation:"Enable 5-player rotation",amount:"Amount",from:"pays",to:"receives",
+  currentCalc:"Current calculator result",noCalcYet:"No calculator result yet",round:"Round",
+  east:"East",south:"South",west:"West",north:"North",win:"won",drawGame:"Draw",
+  recordDraw:"Record draw",settingsNote:"Settings are saved on this device and work offline."}
 };
+var lang=store("lang")||"zh";
+function t(key){
+  var local=(STR[lang]&&STR[lang][key])||STR.zh[key];
+  if(local)return local;
+  var E=window.MahjongEngine;
+  if(E&&typeof E.t==="function"){try{var v=E.t(key,lang);
+    if(v&&v!==key&&typeof v==="string")return v}catch(e){}}
+  return key}
+function nm(obj){if(!obj)return"";if(typeof obj==="string")return obj;
+  return obj[lang]||obj.zh||obj.en||""}
+function setLang(l){lang=l;store("lang",l);renderAll()}
+var theme=store("theme")||"auto";
+function applyTheme(){document.documentElement.setAttribute("data-theme",theme);
+  $("themeBtn").textContent=theme==="dark"?"☾":theme==="light"?"☀":"◐";
+  $("themeBtn").title=t(theme==="dark"?"themeDark":theme==="light"?"themeLight":"themeAuto");
+  bridgeCall("setSystemTheme",theme)}
+function cycleTheme(){theme=theme==="auto"?"light":theme==="light"?"dark":"auto";
+  store("theme",theme);applyTheme();toast(t(theme==="dark"?"themeDark":
+  theme==="light"?"themeLight":"themeAuto"))}
 
-var PRESET_ORDER = ["hk","hkt","tw","jp"];
-var UNIT = { hk:"番", hkt:"番", tw:"台", jp:"翻" };
-var EXA_LABEL = { hk:"例牌", hkt:"例牌", tw:"", jp:"役滿" };
+/* ================= Settings & state ================= */
+var PRESETS={"369":{zh:"三六九",en:"3-6-9",base:3},"51":{zh:"五一",en:"5-1",base:5},
+  "12":{zh:"一二蚊",en:"1-2 dollar",base:1},"25":{zh:"二五雞",en:"2-5 chicken",base:2},
+  custom:{zh:"自訂",en:"Custom",base:2}};
+var ENG_PRESET={"369":"s369","51":"wuyi","12":"yier","25":"erwu"};
+function presetMatrix(key,customBase,la){
+  var base=key==="custom"?(+customBase||2):(PRESETS[key]||PRESETS["369"]).base,m={},f;
+  var E=window.MahjongEngine;
+  if(E&&typeof E.payoutTable==="function"){try{
+    var rows=(key!=="custom"&&(!la||la==="half")&&ENG_PRESET[key])
+      ?E.payoutTable({preset:ENG_PRESET[key]},13)
+      :E.payoutTable({base:base,mode:la||"half"},13);
+    rows.forEach(function(r){m[r.fan]=r.amount});
+    if(Object.keys(m).length===13)return m}catch(e){}}
+  for(f=1;f<=13;f++)m[f]=Math.round(base*Math.pow(2,Math.max(0,f-1)));
+  return m}
+var settings=Object.assign({minFan:3,cap:10,la:"half",noFlower:true,menqing:true,
+  fakeWait:false,flowerYao:false,baoZimo:false,preset:"369",customBase:2,matrix:null},
+  store("settings")||{});
+if(!settings.matrix)settings.matrix=presetMatrix(settings.preset,settings.customBase,settings.la);
+function saveSettings(){store("settings",settings)}
 
-// ============ 工具 ============
-function escH(s){ return String(s).replace(/[&<>"']/g, function(c){ return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]; }); }
-function escQ(s){ return String(s).replace(/\\/g,"\\\\").replace(/'/g,"\\'"); }
-function rid(){ var s = (window.crypto && crypto.randomUUID) ? crypto.randomUUID().replace(/-/g,"") : (Math.random().toString(36).slice(2)+Date.now().toString(36)); return s.slice(0,10); }
-function today(){ return new Date(Date.now()+8*3600*1000).toISOString().slice(0,10); }
-function device(){ var d = localStorage.getItem("mjfan.device"); if(!d){ d = rid()+rid(); localStorage.setItem("mjfan.device", d); } return d; }
-function votes(){ try { return JSON.parse(localStorage.getItem("mjfan.votes")||"{}"); } catch(e){ return {}; } }
-function setVote(id){ var v = votes(); v[id] = today(); localStorage.setItem("mjfan.votes", JSON.stringify(v)); }
-function votedToday(id){ return votes()[id] === today(); }
-function myName(){ return localStorage.getItem("mjfan.name")||""; }
-function getSaved(){ try { return JSON.parse(localStorage.getItem("mjfan.saved")||"[]"); } catch(e){ return []; } }
-function setSaved(l){
-  try { localStorage.setItem("mjfan.saved", JSON.stringify(l)); return true; }
-  catch(e){ uiToast("儲存空間滿，刪啲舊表先再存"); return false; }
-}
-function getSavedById(id){ var l = getSaved(); for (var i=0;i<l.length;i++) if (l[i].id===id) return l[i]; return null; }
-function upsertSaved(t){ var l = getSaved(); for (var i=0;i<l.length;i++) if (l[i].id===t.id){ l[i]=t; return setSaved(l); } l.push(t); return setSaved(l); }
-function ocache(id){ try { return JSON.parse(localStorage.getItem("mjfan.on."+id)||"null"); } catch(e){ return null; } }
-function ocacheSet(id,t){ try { localStorage.setItem("mjfan.on."+id, JSON.stringify(t)); } catch(e){} }
-function custom(id){ try { return JSON.parse(localStorage.getItem("mjfan.custom."+id)||"{}"); } catch(e){ return {}; } }
-function setCustom(id,name,v){
-  var c = custom(id); if (v===null) delete c[name]; else c[name]=v;
-  try { localStorage.setItem("mjfan.custom."+id, JSON.stringify(c)); }
-  catch(e){ uiToast("儲存空間滿，改唔到（還原啲自設先）"); }
-}
-function findDef(id,name){ var d = DATA[id]; if(!d) return null; for (var gi=0; gi<d.groups.length; gi++){ var g=d.groups[gi]; for (var ii=0; ii<g.items.length; ii++) if (g.items[ii][0]===name) return g.items[ii][3]; } return null; }
-
-// ============ 統一表格形狀 ============
-function presetTable(id){
-  var d = DATA[id], c = custom(id);
-  return { id:id, kind:"preset", title:d.title, unit:UNIT[id], note:d.note, author:"", stars:null,
-    groups: d.groups.map(function(g){ return { name:g.name, items: g.items.map(function(it){
-      return { n:it[0], en:it[1], d:it[2], v:(c[it[0]]!==undefined?c[it[0]]:it[3]), def:it[3],
-               ex:it[4]===1, isCustom:c[it[0]]!==undefined };
-    }) }; }) };
-}
-function fromApi(j){
-  var groups = [], gm = {};
-  (j.items||[]).forEach(function(it){
-    var c = it.c || "其他";
-    if (!gm[c]) { gm[c] = { name:c, items:[] }; groups.push(gm[c]); }
-    gm[c].items.push({ n:it.n, en:"", d:"", v:it.v, ex:!!it.ex });
-  });
-  return { id:j.id, kind:"online", name:j.name, title:j.name, unit:j.unit||"番",
-    author:j.author||"匿名", stars:j.stars||0, commentsN:(j.comments||[]).length,
-    comments:j.comments||[], note:j.note||"", created:j.created, groups:groups };
-}
-
-// ============ 狀態 ============
-var curId = (function(){
-  var last = localStorage.getItem("mjfan.last");
-  if (last){
-    if (DATA[last]) return last;
-    if (last.slice(0,2) === "s:" && getSavedById(last.slice(2))) return last;
-    if (last.slice(0,2) === "o:" && last.length > 4) return last;
+/* ================= Engine adapters (defensive) ================= */
+function eng(){return window.MahjongEngine||{}}
+function engFn(){var E=eng();for(var i=0;i<arguments.length;i++)
+  if(typeof E[arguments[i]]==="function")return E[arguments[i]].bind(E);return null}
+function dataset(ruleset){
+  var E=eng(),d=ruleset==="tw"?(E.TW_TAI||E.TW_HANDS||E.TW||(E.DATASETS&&E.DATASETS.tw))
+    :(E.HK_FAN||E.HK_HANDS||E.HK||(E.DATASETS&&E.DATASETS.hk));
+  if(!d&&typeof E.getDataset==="function"){try{d=E.getDataset(ruleset)}catch(e){}}
+  if(Array.isArray(d)&&d.length)return d.map(normEntry);
+  return (ruleset==="tw"?FALLBACK_TW:FALLBACK_HK).map(normEntry)}
+function normEntry(e){return{id:String(e.id||nm(e.name)),name:e.name||e.id,
+  fan:+(e.fan!=null?e.fan:(e.tai!=null?e.tai:e.value))||0,
+  category:e.category||"",desc:e.desc||e.description||"",
+  example:e.example||e.examples||e.tiles||[],
+  excludes:(e.excludes||e.excludedBy||[]).map(String),
+  keywords:e.keywords||[]}}
+function entryById(ruleset,id){var d=dataset(ruleset);
+  for(var i=0;i<d.length;i++)if(d[i].id===String(id))return d[i];return null}
+function normBreakdown(r){
+  if(!r)return{fan:0,items:[]};
+  if(typeof r==="number")return{fan:r,items:[]};
+  var items=r.items||r.breakdown||r.patterns||r.details||r.fans||[];
+  items=items.map(function(it){return{id:it.id||"",name:it.name||it.id||"",
+    fan:+(it.fan!=null?it.fan:(it.tai!=null?it.tai:it.value))||0,
+    excluded:!!it.excluded}});
+  if(Array.isArray(r.excluded))r.excluded.forEach(function(it){
+    items.push({id:it.id||"",name:it.name||it.id||"",fan:+it.fan||0,
+      excluded:true,excludedBy:it.excludedBy})});
+  var fan=r.fan!=null?r.fan:(r.tai!=null?r.tai:(r.total!=null?r.total:
+    items.reduce(function(s,i){return s+(i.excluded?0:i.fan)},0)));
+  return{fan:+fan||0,items:items,raw:r}}
+function calcChecklist(ruleset,ids){
+  var f=engFn("calculateChecklist","checklist","calcChecklist");
+  if(f){try{var r=f(ruleset,ids.slice(),{cap:ruleset==="hk"?settings.cap:null,
+      minFan:settings.minFan,lang:lang});
+    if(r!=null)return normBreakdown(r)}catch(e){}}
+  var d=dataset(ruleset),sel={},items=[],excluded={};
+  ids.forEach(function(id){sel[id]=1});
+  d.forEach(function(e){if(!sel[e.id])return;
+    e.excludes.forEach(function(x){if(!sel[x])return;
+      var other=null;d.forEach(function(o){if(o.id===x)other=o});
+      if(other&&(e.fan>other.fan||(e.fan===other.fan&&!excluded[x]&&x!==e.id)))
+        excluded[x]=e.id})});
+  var total=0;
+  d.forEach(function(e){if(!sel[e.id])return;
+    var ex=!!excluded[e.id];
+    items.push({id:e.id,name:e.name,fan:e.fan,excluded:ex,excludedBy:excluded[e.id]});
+    if(!ex)total+=e.fan});
+  return{fan:total,items:items}}
+var HONOR_TO_ENG={E:"1z",S:"2z",W:"3z",N:"4z",R:"5z",G:"6z",Wh:"7z"};
+var ENG_TO_HONOR={"1z":"E","2z":"S","3z":"W","4z":"N","5z":"R","6z":"G","7z":"Wh"};
+function toEngCode(c){if(HONOR_TO_ENG[c])return HONOR_TO_ENG[c];
+  var m=/^f([1-8])$/.exec(c);if(m)return m[1]+"f";return c}
+function fromEngCode(c){if(ENG_TO_HONOR[c])return ENG_TO_HONOR[c];
+  var m=/^([1-8])f$/.exec(c);if(m)return "f"+m[1];return c}
+function splitHand(tiles,melds){
+  var rest=tiles.slice(),engMelds=[],flowers=[];
+  (melds||[]).forEach(function(m){
+    if(m.type==="flower"){m.tiles.forEach(function(c){flowers.push(toEngCode(c))});return}
+    var type=m.type==="kongOpen"?"kong":m.type==="kongClosed"?"ankong":m.type;
+    engMelds.push({type:type,tiles:m.tiles.map(toEngCode)});
+    m.tiles.forEach(function(c){var i=rest.indexOf(c);if(i>=0)rest.splice(i,1)})});
+  var concealed=[];
+  rest.forEach(function(c){if(isFlower(c))flowers.push(toEngCode(c));
+    else concealed.push(toEngCode(c))});
+  return{tiles:concealed,melds:engMelds,flowers:flowers}}
+function evaluate(opts){
+  var f=engFn("evaluateHand","evaluate","scoreHand","calcFan");
+  if(f){try{var parts=splitHand(opts.tiles||[],opts.melds||[]);
+    var c=opts.conditions||{};
+    var r=f({tiles:parts.tiles,melds:parts.melds,flowers:parts.flowers,
+      ruleset:opts.ruleset,seatWind:toEngCode(opts.seatWind||"E"),
+      prevailingWind:toEngCode(opts.roundWind||"E"),lang:lang,
+      conditions:{selfDraw:!!c.selfDraw,
+        concealed:c.concealed?true:undefined,
+        kongWin:!!c.kongWin,lastTile:!!c.lastTile,
+        robbingKong:!!(c.robKong||c.robbingKong)},
+      settings:{cap:opts.ruleset==="hk"?settings.cap:null,
+        minFan:settings.minFan}});
+    if(r!=null)return normBreakdown(r)}catch(e){}}
+  return fallbackEvaluate(opts)}
+function waitingFor(tiles,melds,ruleset){
+  var f=engFn("waitingTiles","waiting","waits");
+  if(f){try{var parts=splitHand(tiles,melds||[]);
+    var r=f(parts.tiles,parts.melds,ruleset);
+    if(Array.isArray(r))return r.map(function(x){
+      return fromEngCode(typeof x==="string"?x:(x.code||x.tile||x.id))}).filter(Boolean)}catch(e){}}
+  return fallbackWaiting(tiles,melds,ruleset)}
+function payoutAmount(fan){
+  var f=engFn("payoutForFan","payout","fanPayout");
+  if(f){try{var r=f(Math.min(fan,settings.cap||13),{table:settings.matrix});
+    if(typeof r==="number"&&r>0)return r;
+    if(r&&typeof r==="object"){var v=r.discard!=null?r.discard:
+      (r.amount!=null?r.amount:r.total);if(+v>0)return +v}}catch(e){}}
+  var capped=Math.min(Math.max(fan,0),settings.cap||13);
+  if(capped<=0)return 0;
+  var amt=settings.matrix[capped]||settings.matrix[String(capped)]||
+    presetMatrix(settings.preset,settings.customBase,settings.la)[capped];
+  return amt}
+function handDeltas(winner,type,shooter,fan){
+  var f=engFn("handPayout","settleHand");
+  if(f){try{var r=f({players:[0,1,2,3],winner:winner,selfDraw:type==="self",
+      shooter:type==="self"?undefined:shooter,fan:fan,
+      settings:{table:settings.matrix}});
+    if(r&&r.deltas)return[0,1,2,3].map(function(i){return r.deltas[i]||0});
+    var arr=normDeltas(r);if(arr)return arr}catch(e){}}
+  var amt=payoutAmount(fan),d=[0,0,0,0],i;
+  if(type==="self"){
+    var each=amt;
+    for(i=0;i<4;i++)if(i!==winner){d[i]-=each;d[winner]+=each}
+  }else if(shooter!=null&&shooter!==winner){
+    d[shooter]-=amt;d[winner]+=amt;
+    if(settings.baoZimo){/* 包自摸只影響自摸局，見下 */}
   }
-  if (!last){ var t = localStorage.getItem("mjfan.tab"); if (t && DATA[t]) return t; }
-  return "hk";
-})();
-var editing = localStorage.getItem("mjfan.edit") === "1";
-// 防呆：editing 狀態滿足唔到「而家張表係可編輯」就強制收起
-// （注意要喺 curId 賦值之後——之前擺喺前面，var hoisting 令 DATA[curId] 永遠 undefined，
-//  每次開 app 都錯誤咁重設編輯模式；QA Tester 2 捉到）
-if (!DATA[curId] && !isDraftId(curId)) { editing = false; localStorage.setItem("mjfan.edit","0"); }
-var showCmts = false;
-var cmtCache = null;
-var rankCache = null;
+  return d}
+function normDeltas(r){
+  if(Array.isArray(r)&&r.length===4&&r.every(function(x){return typeof x==="number"}))return r;
+  if(r&&Array.isArray(r.deltas)&&r.deltas.length===4)return r.deltas;
+  if(r&&Array.isArray(r.payments)){var d=[0,0,0,0];
+    r.payments.forEach(function(p){if(p.from!=null)d[p.from]-=p.amount;
+      if(p.to!=null)d[p.to]+=p.amount});return d}
+  return null}
+function settleTransfers(players){
+  var f=engFn("settleDebts","settle","optimalTransfers");
+  if(f){try{var balances={},seen={};
+    players.forEach(function(p,i){var k=p.name;
+      if(seen[k])k=p.name+" ("+(i+1)+")";seen[k]=1;balances[k]=p.score});
+    var r=f(balances);
+    var list=Array.isArray(r)?r:(r&&r.transfers);
+    if(Array.isArray(list))return list.map(function(x){
+      return{from:x.from,to:x.to,amount:+(x.amount||x.value)||0}})
+      .filter(function(x){return x.amount>0})}catch(e){}}
+  var bal=players.map(function(p,i){return{i:i,name:p.name,amt:p.score}}),out=[];
+  bal.sort(function(a,b){return a.amt-b.amt});
+  var lo=0,hi=bal.length-1;
+  while(lo<hi){var pay=Math.min(-bal[lo].amt,bal[hi].amt);
+    if(pay>0)out.push({from:bal[lo].name,to:bal[hi].name,amount:pay});
+    bal[lo].amt+=pay;bal[hi].amt-=pay;
+    if(bal[lo].amt===0)lo++;if(bal[hi].amt===0)hi--}
+  return out}
 
-function dismissIntro(){
-  localStorage.setItem("mjfan.seen", "1");
-  var el = document.getElementById("intro");
-  if (el) el.parentNode.removeChild(el);
-  uiToast("好，隨時喺上面揀表");
-}
-// P2-3：字體加大掣（老人家友善），選擇記喺本機
-function toggleFont(){
-  var big = document.body.classList.toggle("font-lg");
-  localStorage.setItem("mjfan.font", big ? "lg" : "");
-  document.getElementById("btn-font").textContent = big ? "A−" : "A+";
-  uiToast(big ? "字體加大咗" : "字體還原");
-}
-function applyFont(){
-  if (localStorage.getItem("mjfan.font") === "lg") {
-    document.body.classList.add("font-lg");
-    var b = document.getElementById("btn-font");
-    if (b) b.textContent = "A−";
-  }
-}
+/* ================= Fallback datasets (used only if engine absent) ================= */
+function E_(id,zh,en,fan,cat,dz,de,ex,exc){return{id:id,name:{zh:zh,en:en},fan:fan,
+  category:cat,desc:{zh:dz,en:de},example:ex||[],excludes:exc||[]}}
+var FALLBACK_HK=[
+ E_("flower","花牌","Flower",1,"basic","每隻花牌計1番；正花另計。","1 fan per flower tile.",
+   ["f1"],["no-flower"]),
+ E_("no-flower","無花","No flowers",1,"basic","全副牌無花牌加1番（按枱規）。","No flower tiles: +1 fan (house rule).",
+   ["2m","3m","4m"],["flower"]),
+ E_("menqing","門清","Concealed hand",1,"basic","無吃碰明槓，靠自己摸牌成糊。","Fully concealed hand.",["2p","3p","4p"]),
+ E_("self-draw","自摸","Self-draw",1,"basic","自己摸到食糊牌。","Win on your own draw.",["5s"]),
+ E_("seat-wind","門風刻","Seat wind pong",1,"basic","自己門風嘅刻子或槓。","Pong/kong of your seat wind.",["E","E","E"]),
+ E_("round-wind","圈風刻","Round wind pong",1,"basic","圈風嘅刻子或槓。","Pong/kong of the round wind.",["S","S","S"]),
+ E_("dragon","三元刻","Dragon pong",1,"basic","中、發、白任何一刻。","Pong/kong of any dragon.",["R","R","R"]),
+ E_("pinghu","平糊","All sequences",1,"basic","四副順子加一對將，無字刻。","Four sequences and a pair.",["2m","3m","4m","3p","4p","5p"]),
+ E_("duanyao","斷么","All simples",1,"basic","無一、九同字牌。","No terminals or honors.",["2s","3s","4s","5s","6s","7s"]),
+ E_("all-pong","對對糊","All pongs",3,"mid","四副刻子／槓加一對將。","Four pongs/kongs and a pair.",
+   ["2m","2m","2m","5p","5p","5p"],["pinghu"]),
+ E_("half-flush","混一色","Half flush",3,"mid","一門數牌加字牌。","One suit plus honors.",
+   ["2m","3m","4m","E","E","E"],["full-flush"]),
+ E_("small-dragons","小三元","Small three dragons",5,"mid","兩副三元刻加一對三元將。",
+   "Two dragon pongs and a dragon pair.",["R","R","R","G","G","G","Wh","Wh"]),
+ E_("full-flush","清一色","Full flush",7,"high","全副同一門數牌。","All tiles in one suit.",
+   ["1p","2p","3p","4p","5p","6p"],["half-flush"]),
+ E_("seven-pairs","七對子","Seven pairs",4,"mid","七對唔同嘅對子（按枱規）。","Seven distinct pairs.",
+   ["2m","2m","5m","5m","3p","3p"]),
+ E_("kong-win","槓上開花","Win on kong",1,"basic","開槓補牌即食糊。","Win on the kong replacement tile.",["9s"]),
+ E_("last-tile","海底撈月","Last tile win",1,"basic","摸最後一隻牌食糊。","Win on the very last tile.",["1m"]),
+ E_("rob-kong","搶槓","Robbing the kong",1,"basic","搶人哋加槓嗰隻牌食糊。","Win by robbing a kong.",["7p"]),
+ E_("thirteen","十三么","Thirteen orphans",13,"limit","一九萬筒索加七隻字牌各一，任一做將。",
+   "All terminals and honors, one duplicated.",["1m","9m","1p","9p","1s","9s","E","S","W","N","R","G","Wh"]),
+ E_("big-dragons","大三元","Big three dragons",8,"high","中發白三副刻子。","Pongs of all three dragons.",
+   ["R","R","R","G","G","G","Wh","Wh","Wh"],["small-dragons"]),
+ E_("small-winds","小四喜","Small four winds",8,"high","三副風刻加一對風將。",
+   "Three wind pongs and a wind pair.",["E","E","E","S","S","S","W","W","W","N","N"]),
+ E_("big-winds","大四喜","Big four winds",13,"limit","東南西北四副刻子。","Pongs of all four winds.",
+   ["E","E","E","S","S","S","W","W","W","N","N","N"],["small-winds"]),
+ E_("all-honors","字一色","All honors",10,"limit","全副都係字牌。","All honor tiles.",
+   ["E","E","E","R","R","R","G","G","G"]),
+ E_("all-terminals","清么九","All terminals",10,"limit","全副都係一、九。","All terminal tiles.",
+   ["1m","1m","1m","9p","9p","9p"]),
+ E_("nine-gates","九子連環","Nine gates",10,"limit","同一門1112345678999再加任一隻同門牌。",
+   "1112345678999 in one suit plus any tile of that suit.",
+   ["1s","1s","1s","2s","3s","4s","5s","6s","7s","8s","9s","9s","9s"]),
+ E_("heavenly","天糊","Heavenly hand",13,"limit","莊家起手即食糊。","Dealer wins on the opening hand.",["E"]),
+ E_("earthly","地糊","Earthly hand",13,"limit","閒家第一輪摸牌食糊。","Non-dealer wins on first draw.",["S"])
+];
+var FALLBACK_TW=[
+ E_("tw-menqing","門清","Concealed",1,"basic","無吃碰明槓。","Fully concealed.",["2m","3m","4m"]),
+ E_("tw-self","自摸","Self-draw",1,"basic","自己摸到食糊牌。","Self-drawn win.",["5p"]),
+ E_("tw-flower","花牌","Flower",1,"basic","每隻花牌計1台，正花另計。","1 tai per flower.",["f1"]),
+ E_("tw-dragon","三元刻","Dragon pong",1,"basic","中發白任何一刻。","Any dragon pong.",["R","R","R"]),
+ E_("tw-wind","風刻","Wind pong",1,"basic","門風或圈風刻。","Seat/round wind pong.",["E","E","E"]),
+ E_("tw-pinghu","平糊","All sequences",2,"basic","五副順子加將，無字刻。","Five sequences and a pair.",
+   ["2m","3m","4m","3p","4p","5p"]),
+ E_("tw-allpong","碰碰糊","All pongs",4,"mid","五副刻子加將。","Five pongs and a pair.",
+   ["2m","2m","2m","5p","5p","5p"]),
+ E_("tw-half","混一色","Half flush",4,"mid","一門加字牌。","One suit plus honors.",["2s","3s","4s","N","N","N"]),
+ E_("tw-full","清一色","Full flush",8,"high","全副同一門。","One suit only.",["1m","2m","3m","4m","5m","6m"]),
+ E_("tw-small-dragon","小三元","Small three dragons",4,"mid","兩刻三元加三元將。",
+   "Two dragon pongs, dragon pair.",["R","R","R","G","G","G","Wh","Wh"]),
+ E_("tw-big-dragon","大三元","Big three dragons",8,"high","中發白三刻。","Three dragon pongs.",
+   ["R","R","R","G","G","G","Wh","Wh","Wh"],["tw-small-dragon"]),
+ E_("tw-small-wind","小四喜","Small four winds",8,"high","三刻風加風將。","Three wind pongs, wind pair.",
+   ["E","E","E","S","S","S","W","W","W","N","N"]),
+ E_("tw-big-wind","大四喜","Big four winds",16,"limit","四刻風。","Four wind pongs.",
+   ["E","E","E","S","S","S","W","W","W","N","N","N"],["tw-small-wind"]),
+ E_("tw-eight-flowers","八仙過海","Eight flowers",8,"high","集齊八隻花。","All eight flowers.",
+   ["f1","f2","f3","f4","f5","f6","f7","f8"]),
+ E_("tw-seven-flowers","七搶一","Seven flowers rob",8,"high","七隻花搶第八隻。","Seven flowers robbing the eighth.",
+   ["f1","f2","f3","f4","f5","f6","f7"]),
+ E_("tw-heavenly","天糊","Heavenly hand",24,"limit","莊家起手食糊。","Dealer opening win.",["E"])
+];
 
-// ============ 導航 ============
-function tabLabel(p){ return p==="hk" ? "香港" : p==="hkt" ? "港式台牌" : p==="tw" ? "台灣（台）" : "日本（翻）"; }
+/* ================= Tiles ================= */
+var SUITS={m:{zh:"萬",en:"Man"},p:{zh:"筒",en:"Dots"},s:{zh:"索",en:"Bamboo"}};
+var HONORS=["E","S","W","N","R","G","Wh"];
+var HONOR_ZH={E:"東",S:"南",W:"西",N:"北",R:"中",G:"發",Wh:"白"};
+var NUM_ZH="一二三四五六七八九";
+var FLOWERS=["f1","f2","f3","f4","f5","f6","f7","f8"];
+var FLOWER_ZH=["春","夏","秋","冬","梅","蘭","菊","竹"];
+function isFlower(c){return /^f[1-8]$/.test(c)||/^[1-8]f$/.test(c)||/flower/i.test(c)}
+function tileLabel(c){
+  if(HONOR_ZH[c])return HONOR_ZH[c];
+  var m=/^([1-9])([mps])$/.exec(c);
+  if(m)return NUM_ZH[+m[1]-1]+SUITS[m[2]].zh;
+  var hz2=/^([1-7])z$/.exec(c);
+  if(hz2)return ["東","南","西","北","中","發","白"][+hz2[1]-1];
+  if(isFlower(c))return FLOWER_ZH[(parseInt(c.replace(/[^0-9]/g,""),10)||1)-1]||"花";
+  return c}
+function tileAltCodes(c){
+  var out=[c],m=/^([1-9])([mps])$/.exec(c);
+  if(m){var alt={m:"w",p:"t",s:"b"}[m[2]];
+    out.push(m[1]+alt,m[2]+m[1],alt+m[1])}
+  var hz={E:["east","1z","z1","東"],S:["south","2z","z2","南"],W:["west","3z","z3","西"],
+    N:["north","4z","z4","北"],R:["red","5z","z5","中","C"],G:["green","6z","z6","發","F"],
+    Wh:["white","7z","z7","白","P"]};
+  if(hz[c])out=out.concat(hz[c]);
+  if(isFlower(c)){var n=c.replace(/[^0-9]/g,"");
+    out.push(n+"f","f"+n,"flower"+n)}
+  return out}
+function fallbackTileSVG(c){
+  var col="#1A211E",sub="",main=tileLabel(c);
+  var m=/^([1-9])([mps])$/.exec(c);
+  if(m){main=NUM_ZH[+m[1]-1];sub=SUITS[m[2]].zh;
+    col=m[2]==="m"?"#C93B2B":m[2]==="p"?"#1D4E89":"#0F5C4C"}
+  else if(c==="R")col="#C93B2B";else if(c==="G")col="#0F5C4C";
+  else if(isFlower(c))col="#C8963E";
+  return '<svg viewBox="0 0 34 46" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="'+
+    esc(tileLabel(c))+'"><rect x="1" y="1" width="32" height="44" rx="5" fill="#FAF8F5" stroke="#D8D0BE"/>'+
+    '<text x="17" y="'+(sub?21:30)+'" text-anchor="middle" font-size="'+(sub?16:19)+
+    '" font-weight="800" fill="'+col+'">'+esc(main)+"</text>"+
+    (sub?'<text x="17" y="39" text-anchor="middle" font-size="14" font-weight="700" fill="'+
+      col+'">'+esc(sub)+"</text>":"")+"</svg>"}
+function tileSVG(c){
+  var T=window.MahjongTiles||eng().tiles||eng();
+  var fn=T&&(T.renderSVG||T.tileSVG||T.renderTile);
+  if(typeof fn==="function"){
+    var codes=tileAltCodes(c);
+    for(var i=0;i<codes.length;i++){try{var s=fn.call(T,codes[i]);
+      if(typeof s==="string"&&s.indexOf("<svg")>=0)return s}catch(e){}}}
+  return fallbackTileSVG(c)}
+function stripHTML(codes,cls){
+  if(!codes||!codes.length)return"";
+  var T=window.MahjongTiles||eng();
+  if(T&&typeof T.renderStrip==="function"){
+    try{var s=T.renderStrip(codes);
+      if(typeof s==="string"&&s.indexOf("<svg")>=0)
+        return '<div class="strip '+(cls||"")+'">'+s+"</div>"}catch(e){}}
+  return '<div class="strip '+(cls||"")+'">'+codes.map(function(c){
+    return '<span class="t">'+tileSVG(c)+"</span>"}).join("")+"</div>"}
+function allTileCodes(){var out=[];
+  ["m","p","s"].forEach(function(s){for(var n=1;n<=9;n++)out.push(n+s)});
+  return out.concat(HONORS)}
+
+/* ================= Fallback win-check / evaluate / waiting ================= */
+function countsOf(tiles){var c={};tiles.forEach(function(x){c[x]=(c[x]||0)+1});return c}
+function canFormSets(c,setsLeft){
+  if(setsLeft===0)return Object.keys(c).every(function(k){return c[k]===0});
+  var keys=Object.keys(c).filter(function(k){return c[k]>0}).sort();
+  if(!keys.length)return setsLeft===0;
+  var k=keys[0];
+  if(c[k]>=3){c[k]-=3;if(canFormSets(c,setsLeft-1)){c[k]+=3;return true}c[k]+=3}
+  var m=/^([1-9])([mps])$/.exec(k);
+  if(m&&+m[1]<=7){var a=(+m[1]+1)+m[2],b=(+m[1]+2)+m[2];
+    if(c[a]>0&&c[b]>0){c[k]--;c[a]--;c[b]--;
+      if(canFormSets(c,setsLeft-1)){c[k]++;c[a]++;c[b]++;return true}
+      c[k]++;c[a]++;c[b]++}}
+  return false}
+function isWinning(tiles,meldCount,ruleset){
+  var need=ruleset==="tw"?5:4;
+  var body=tiles.filter(function(x){return !isFlower(x)});
+  if(body.length!==need*3+2-meldCount*3)return false;
+  var c=countsOf(body);
+  if(meldCount===0&&Object.keys(c).length===(ruleset==="tw"?8:7)&&
+     Object.keys(c).every(function(k){return c[k]===2}))return true;
+  var keys=Object.keys(c);
+  for(var i=0;i<keys.length;i++){var k=keys[i];
+    if(c[k]>=2){c[k]-=2;
+      if(canFormSets(Object.assign({},c),need-meldCount))return true;
+      c[k]+=2}}
+  return false}
+function fallbackWaiting(tiles,melds,ruleset){
+  var meldCount=(melds||[]).length,body=tiles.filter(function(x){return !isFlower(x)});
+  var need=ruleset==="tw"?5:4;
+  if(body.length!==need*3+1-meldCount*3)return[];
+  var have=countsOf(tiles);
+  return allTileCodes().filter(function(c){
+    return (have[c]||0)<4&&isWinning(tiles.concat([c]),meldCount,ruleset)})}
+function fallbackEvaluate(o){
+  var tiles=o.tiles||[],melds=o.melds||[],cond=o.conditions||{};
+  var items=[],flowers=tiles.filter(isFlower),body=tiles.filter(function(x){return !isFlower(x)});
+  function add(zh,en,fan){items.push({name:{zh:zh,en:en},fan:fan})}
+  if(flowers.length)add("花牌 ×"+flowers.length,"Flowers ×"+flowers.length,flowers.length);
+  else if(settings.noFlower&&body.length>=13)add("無花","No flowers",1);
+  var open=melds.some(function(m){return m.type!=="kongClosed"&&m.type!=="flower"});
+  if(!open&&settings.menqing&&body.length>=13)add("門清","Concealed",1);
+  if(cond.selfDraw)add("自摸","Self-draw",1);
+  if(cond.kongWin)add("槓上開花","Kong win",1);
+  if(cond.lastTile)add("海底撈月","Last tile",1);
+  if(cond.robKong)add("搶槓","Robbing kong",1);
+  var suits={},honors=0,c=countsOf(body);
+  body.forEach(function(x){var m=/^[1-9]([mps])$/.exec(x);
+    if(m)suits[m[1]]=1;else honors++});
+  var nSuits=Object.keys(suits).length;
+  if(body.length>=13&&nSuits===1&&honors===0)add("清一色","Full flush",7);
+  else if(body.length>=13&&nSuits===1&&honors>0)add("混一色","Half flush",3);
+  else if(body.length>=13&&nSuits===0)add("字一色","All honors",10);
+  var pairs=Object.keys(c).filter(function(k){return c[k]===2}).length;
+  if(melds.length===0&&pairs===(o.ruleset==="tw"?8:7))add("七對子","Seven pairs",4);
+  ["R","G","Wh"].forEach(function(d){if((c[d]||0)>=3)add("三元刻","Dragon pong",1)});
+  if((c[o.seatWind]||0)>=3)add("門風刻","Seat wind pong",1);
+  if(o.roundWind!==o.seatWind&&(c[o.roundWind]||0)>=3)add("圈風刻","Round wind pong",1);
+  var fan=items.reduce(function(s,i){return s+i.fan},0);
+  return{fan:fan,items:items}}
+
+/* ================= Navigation & modal ================= */
+var tab="fan";
+var TAB_ICONS={
+ fan:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="5" y="3" width="14" height="18" rx="2.5"/><path d="M9 9h6M9 13h6"/></svg>',
+ calc:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="5" y="3" width="14" height="18" rx="2.5"/><path d="M8.5 7.5h7M8.5 12h.01M12 12h.01M15.5 12h.01M8.5 15.5h.01M12 15.5h.01M15.5 15.5h.01" stroke-linecap="round"/></svg>',
+ ledger:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="8.5"/><path d="M12 3.5v4M12 16.5v4M3.5 12h4M16.5 12h4"/></svg>',
+ settings:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="3.2"/><path d="M12 3v3M12 18v3M3 12h3M18 12h3M5.6 5.6l2.1 2.1M16.3 16.3l2.1 2.1M18.4 5.6l-2.1 2.1M7.7 16.3l-2.1 2.1"/></svg>'};
 function renderTabs(){
-  var h = "";
-  PRESET_ORDER.forEach(function(p){
-    h += '<button id="tab-'+p+'" role="tab" aria-selected="'+(curId===p)+'" aria-controls="content" class="'+(curId===p?"on":"")+'" onclick="switchTo(\''+p+'\')">'+tabLabel(p)+'</button>';
-  });
-  h += '<button class="gap'+(curId==="mine"?" on":"")+'" role="tab" aria-selected="'+(curId==="mine")+'" aria-controls="content" onclick="switchTo(\'mine\')">我嘅表</button>';
-  h += '<button role="tab" aria-selected="'+(curId==="rank")+'" aria-controls="content" class="'+(curId==="rank"?"on":"")+'" onclick="switchTo(\'rank\')">🏆 排名</button>';
-  document.getElementById("tabs").innerHTML = h;
-  // 選中 chip 置中（375px 窄機見到現況；尊重 reduced-motion）
-  var sel = document.querySelector("#tabs button[aria-selected='true']");
-  if (sel && sel.scrollIntoView) {
-    var smooth = !window.matchMedia || !window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-    sel.scrollIntoView({ inline:"center", block:"nearest", behavior: smooth ? "smooth" : "auto" });
-  }
-}
-function switchTo(id){
-  curId = id;
-  localStorage.setItem("mjfan.last", id);
-  editing = false; localStorage.setItem("mjfan.edit","0");
-  showCmts = false; cmtCache = null;
-  var q = document.getElementById("q"); if (q) q.value = "";
-  render();
-  // a11y: 換 view 後 focus 落內容區，螢幕閱讀器即刻讀到新內容（WCAG 2.4.3）
-  var c = document.getElementById("content");
-  if (c) c.focus({ preventScroll:true });
-  if (id.slice(0,2) === "o:") loadOnline(id.slice(2));
-  // rank 唔使另叫 renderRank——render() 已處理（之前雙叫，GET /tables 發兩次）
-}
-// a11y: 廣播訊息畀螢幕閱讀器（WCAG 4.1.3）
-function announce(msg){ var el = document.getElementById("live"); if (el) el.textContent = msg; }
+  var defs=[["fan",t("fan")],["calc",t("calc")],["ledger",t("ledger")],["settings",t("settings")]];
+  $("tabs").innerHTML=defs.map(function(d){
+    return '<button class="'+(tab===d[0]?"on":"")+'" onclick="goTab(\''+d[0]+'\')" aria-current="'+
+      (tab===d[0])+'">'+TAB_ICONS[d[0]]+"<span>"+esc(d[1])+"</span></button>"}).join("")}
+function goTab(name){tab=name;
+  ["fan","calc","ledger","settings"].forEach(function(s){
+    $("scr-"+s).classList.toggle("on",s===name)});
+  renderTabs();window.scrollTo(0,0);
+  bridgeCall("keepScreenOn",name==="ledger")}
+var modalOpen=false;
+function openModal(html){$("sheet").innerHTML='<div class="grab"></div>'+
+  '<button class="x" onclick="closeModal()" aria-label="'+esc(t("close"))+'">✕</button>'+html;
+  $("overlay").classList.add("on");modalOpen=true}
+function closeModal(){$("overlay").classList.remove("on");modalOpen=false}
+window.handleAndroidBack=function(){
+  if(modalOpen){closeModal();return true}
+  if(tab!=="fan"){goTab("fan");return true}
+  return false};
 
-// ============ 取目前表 ============
-function currentTable(){
-  if (DATA[curId]) return presetTable(curId);
-  if (curId.slice(0,2) === "s:") return getSavedById(curId.slice(2));
-  if (curId.slice(0,2) === "o:") return ocache(curId.slice(2));
-  return null;
-}
-function oidOf(t){
-  if (!t) return null;
-  if (t.kind === "online") return t.id;
-  return t.oid || null;
-}
+/* ================= Screen 1: Fan reference ================= */
+var fanState={ruleset:store("fanRuleset")||"hk",q:"",cat:"all"};
+function catLabel(c){var map={pattern:{zh:"牌型",en:"Pattern"},
+  flower:{zh:"花牌",en:"Flowers"},condition:{zh:"條件",en:"Condition"},
+  special:{zh:"特殊",en:"Special"},limit:{zh:"大牌",en:"Limit"},
+  dealer:{zh:"莊家",en:"Dealer"}};
+  return map[c]?(map[c][lang]||map[c].zh):c}
+function catMatch(e,cat){
+  if(cat==="all")return true;
+  if(cat==="1-2")return e.fan>=1&&e.fan<=2;
+  if(cat==="3-5")return e.fan>=3&&e.fan<=5;
+  if(cat==="6-8")return e.fan>=6&&e.fan<=8;
+  if(cat==="big")return e.fan>=9||/limit|大|滿|例/.test(String(e.category));
+  return true}
+function renderFan(){
+  var rs=fanState.ruleset,unit=t(rs==="tw"?"taiUnit":"fanUnit");
+  var cats=[["all",t("all")],["1-2","1–2"],["3-5","3–5"],["6-8","6–8"],["big",t("big")]];
+  var q=fanState.q.trim().toLowerCase();
+  var list=dataset(rs).filter(function(e){
+    if(!catMatch(e,fanState.cat))return false;
+    if(!q)return true;
+    return (nm(e.name)+" "+(e.name.zh||"")+" "+(e.name.en||"")+" "+
+      nm(e.desc)+" "+e.id).toLowerCase().indexOf(q)>=0});
+  $("scr-fan").innerHTML=
+   '<div class="seg" role="tablist">'+
+    '<button class="'+(rs==="hk"?"on":"")+'" onclick="setFanRuleset(\'hk\')">'+esc(t("hk"))+"</button>"+
+    '<button class="'+(rs==="tw"?"on":"")+'" onclick="setFanRuleset(\'tw\')">'+esc(t("tw"))+"</button></div>"+
+   '<input class="search" type="search" placeholder="'+esc(t("search"))+'" value="'+esc(fanState.q)+
+    '" oninput="fanState.q=this.value;renderFanList()">'+
+   '<div class="chips">'+cats.map(function(c){
+      return '<button class="chip '+(fanState.cat===c[0]?"on":"")+
+        '" onclick="fanState.cat=\''+c[0]+'\';renderFan()">'+esc(c[1])+"</button>"}).join("")+"</div>"+
+   '<div id="fanList">'+fanListHTML(list,unit)+"</div>"}
+function fanListHTML(list,unit){
+  if(!list.length)return '<div class="empty">'+esc(t("noResult"))+"</div>";
+  return list.map(function(e){
+    var big=e.fan>=8;
+    return '<article class="card fancard" tabindex="0" onclick="openFanDetail(\''+esc(e.id)+
+      '\')" onkeydown="if(event.key===\'Enter\')openFanDetail(\''+esc(e.id)+'\')">'+
+      '<div class="top"><h3>'+esc(nm(e.name))+'</h3>'+
+      (e.category?'<span class="badge soft">'+esc(catLabel(e.category))+"</span>":"")+
+      '<span class="badge '+(big?"big":"")+'">+'+e.fan+" "+esc(unit)+"</span></div>"+
+      (nm(e.desc)?"<p>"+esc(nm(e.desc))+"</p>":"")+
+      stripHTML(e.example)+"</article>"}).join("")}
+function renderFanList(){
+  var rs=fanState.ruleset,q=fanState.q.trim().toLowerCase();
+  var list=dataset(rs).filter(function(e){
+    if(!catMatch(e,fanState.cat))return false;
+    if(!q)return true;
+    return (nm(e.name)+" "+(e.name.zh||"")+" "+(e.name.en||"")+" "+
+      nm(e.desc)+" "+e.id).toLowerCase().indexOf(q)>=0});
+  var el=$("fanList");if(el)el.innerHTML=fanListHTML(list,t(rs==="tw"?"taiUnit":"fanUnit"))}
+function setFanRuleset(rs){fanState.ruleset=rs;store("fanRuleset",rs);renderFan()}
+function openFanDetail(id){
+  var rs=fanState.ruleset,e=entryById(rs,id);if(!e)return;
+  var unit=t(rs==="tw"?"taiUnit":"fanUnit");
+  var excl=e.excludes.map(function(x){var o=entryById(rs,x);
+    return o?nm(o.name):x}).filter(Boolean);
+  openModal("<h2>"+esc(nm(e.name))+' <span class="badge '+(e.fan>=8?"big":"")+'">+'+
+    e.fan+" "+esc(unit)+"</span></h2>"+
+    (e.category?'<p class="muted small">'+esc(catLabel(e.category))+"</p>":"")+
+    "<h2 class=\"sec\">"+esc(t("rules"))+"</h2><p style=\"line-height:1.7\">"+
+      esc(nm(e.desc)||"—")+"</p>"+
+    (excl.length?"<h2 class=\"sec\">"+esc(t("excludes"))+"</h2><p>"+
+      excl.map(function(x){return '<span class="badge soft">'+esc(x)+"</span>"}).join(" ")+"</p>":"")+
+    (e.example&&e.example.length?"<h2 class=\"sec\">"+esc(t("example"))+"</h2>"+
+      stripHTML(e.example):"")+
+    '<div class="btnrow"><button class="btn gold" onclick="addToChecklist(\''+esc(e.id)+
+      "')\">"+esc(t("addCalc"))+"</button></div>")}
+function addToChecklist(id){
+  var rs=fanState.ruleset;
+  calcState.ruleset=rs;calcState.mode="check";
+  if(calcState.checked[rs].indexOf(id)<0)calcState.checked[rs].push(id);
+  saveCalc();closeModal();goTab("calc");renderCalc();vibrate(1)}
 
-// ============ 按鈕列 ============
-function renderBar(t){
-  var h = "";
-  if (DATA[curId]) {
-    h += '<button id="btn-edit" class="'+(editing?"on":"")+'" onclick="toggleEdit()">✏️ 自設番數</button>';
-    h += '<button class="warn" onclick="resetAll()">↺ 還原預設</button>';
-    h += '<button onclick="saveNewTable()">💾 存做新表</button>';
-    h += '<button onclick="doShare()">📤 分享</button>';
-  } else if (t && t.draft) {
-    // 未儲存副本：可以改，改完先「存做新表」鎖定
-    h += '<button id="btn-edit" class="'+(editing?"on":"")+'" onclick="toggleEdit()">✏️ 自設番數</button>';
-    h += '<button onclick="saveNewTable()">💾 存做新表</button>';
-    h += '<button onclick="doShare()">📤 分享</button>';
-    h += '<button class="warn" onclick="discardDraft()">🗑 丟棄副本</button>';
-  } else if (t) {
-    h += '<button onclick="copyAsNew()">📄 複製做新表</button>';
-    var oid = oidOf(t);
-    if (oid) {
-      var voted = votedToday(oid);
-      h += '<button class="star" aria-pressed="'+voted+'"'+(voted?' aria-disabled="true"':'')+
-        ' aria-label="'+(voted ? "已投一星，每日限一次" : "投一星，現時 "+(t.stars||0)+" 星")+
-        '" onclick="voteNow()">'+(voted ? "⭐ "+(t.stars||0)+"（已投）" : "⭐ 俾星"+(t.stars?" "+t.stars:""))+'</button>';
-    } else {
-      // P2-6：唔好灰咗冇反應——撳下去即刻話「上載到排名先俾得星」
-      h += '<button class="star" onclick="voteNow()" aria-label="上載到排名先俾得星">⭐ 俾星</button>';
-    }
-    if (oid) h += '<button onclick="toggleCmts()" aria-expanded="'+showCmts+'">💬 留言</button>';
-    else h += '<button onclick="publishSaved()">⬆ 上載排名</button>';
-    // P2-4：未上載嘅本機表可以自行刪（已上載嘅表唔畀刪，公開咗就要聯絡管理員）
-    if (!oid && t.kind === "saved") h += '<button class="warn" onclick="deleteSaved()">🗑 刪除</button>';
-    h += '<button onclick="doShare()">📤 分享</button>';
-  }
-  document.getElementById("bar").innerHTML = h;
-}
+/* ================= Screen 2: Calculator ================= */
+var calcState=Object.assign({mode:"check",ruleset:"hk",checked:{hk:[],tw:[]},
+  tiles:[],meldMode:null,suitTab:"m",seatWind:"E",roundWind:"E",
+  cond:{selfDraw:false,concealed:false,kongWin:false,lastTile:false,robKong:false}},
+  store("calc")||{});
+if(!calcState.checked)calcState.checked={hk:[],tw:[]};
+var lastCalcFan=store("lastCalcFan");
+function saveCalc(){store("calc",calcState)}
+function calcRuleset(){return calcState.mode==="tw16"?"tw":calcState.ruleset}
+function maxTiles(){var base=calcState.mode==="tw16"?17:14;
+  var kongs=calcState.tiles.filter(function(x){
+    return x.tag==="kongOpen"||x.tag==="kongClosed"}).length;
+  return base+Math.ceil(kongs/4)}
+function meldGroups(){
+  var groups=[],cur=null;
+  calcState.tiles.forEach(function(x){
+    if(!x.tag){cur=null;return}
+    if(!cur||cur.type!==x.tag||cur.tiles.length>=
+       (x.tag==="flower"?1:(x.tag.indexOf("kong")===0?4:3))){
+      cur={type:x.tag,tiles:[]};groups.push(cur)}
+    cur.tiles.push(x.code)});
+  return groups}
+function renderCalc(){
+  var m=calcState.mode;
+  $("scr-calc").innerHTML=
+   '<div class="seg">'+
+    [["check",t("checklist")],["build",t("builder")],["tw16",t("tw16")]].map(function(d){
+      return '<button class="'+(m===d[0]?"on":"")+'" onclick="setCalcMode(\''+d[0]+
+        "')\">"+esc(d[1])+"</button>"}).join("")+"</div>"+
+   '<div id="calcBody">'+(m==="check"?checklistHTML():builderHTML())+"</div>"}
+function setCalcMode(m){calcState.mode=m;saveCalc();renderCalc()}
+function checklistHTML(){
+  var rs=calcState.ruleset,unit=t(rs==="tw"?"taiUnit":"fanUnit");
+  var ids=calcState.checked[rs]||[];
+  var res=calcChecklist(rs,ids);
+  var excluded={};res.items.forEach(function(i){if(i.excluded)excluded[i.id]=1});
+  lastCalcFan={fan:res.fan,ruleset:rs};store("lastCalcFan",lastCalcFan);
+  var amt=payoutAmount(res.fan);
+  return '<div class="seg">'+
+    '<button class="'+(rs==="hk"?"on":"")+'" onclick="calcState.ruleset=\'hk\';saveCalc();renderCalc()">'+esc(t("hk"))+"</button>"+
+    '<button class="'+(rs==="tw"?"on":"")+'" onclick="calcState.ruleset=\'tw\';saveCalc();renderCalc()">'+esc(t("tw"))+"</button></div>"+
+   '<div class="card">'+dataset(rs).map(function(e){
+      var on=ids.indexOf(e.id)>=0;
+      return '<label class="checkrow '+(on&&excluded[e.id]?"excluded":"")+'">'+
+        '<input type="checkbox" '+(on?"checked":"")+' onchange="toggleCheck(\''+esc(e.id)+
+        '\',this.checked)"><span class="nm">'+esc(nm(e.name))+
+        (nm(e.desc)?"<small>"+esc(nm(e.desc))+"</small>":"")+
+        (on&&excluded[e.id]?'<small class="crimson">'+esc(t("excludes"))+"</small>":"")+
+        '</span><span class="badge '+(e.fan>=8?"big":"")+'">+'+e.fan+"</span></label>"}).join("")+"</div>"+
+   '<div class="btnrow"><button class="btn ghost" onclick="clearChecklist()">'+esc(t("clear"))+"</button></div>"+
+   '<div class="totalbar"><div><div class="small">'+esc(t(rs==="tw"?"tai":"total"))+
+     (res.fan<settings.minFan&&rs==="hk"?' · '+esc(t("belowMin")):"")+
+     (res.fan>=settings.cap&&rs==="hk"?' · '+esc(t("capped")):"")+'</div>'+
+     '<div class="big">'+res.fan+" "+esc(unit)+'</div></div><div class="sp"></div>'+
+     '<div style="text-align:right"><div class="small">'+esc(t("discardWin"))+" · "+esc(t("shooterPays"))+
+     '</div><div class="big">$'+amt+'</div><div class="small">'+esc(t("selfDraw"))+" · "+
+     esc(t("eachPays"))+" $"+amt+"</div></div></div>"}
+function toggleCheck(id,on){
+  var rs=calcState.ruleset,ids=calcState.checked[rs];
+  if(on&&ids.indexOf(id)<0)ids.push(id);
+  if(!on)calcState.checked[rs]=ids.filter(function(x){return x!==id});
+  saveCalc();renderCalc()}
+function clearChecklist(){calcState.checked[calcState.ruleset]=[];saveCalc();renderCalc()}
+function builderHTML(){
+  var rs=calcRuleset(),tiles=calcState.tiles,max=maxTiles();
+  var codes=tiles.map(function(x){return x.code});
+  var melds=meldGroups();
+  var waits=waitingFor(codes,melds,rs);
+  var res=evaluate({tiles:codes,melds:melds,ruleset:rs,seatWind:calcState.seatWind,
+    roundWind:calcState.roundWind,conditions:calcState.cond,settings:settings,lang:lang});
+  if(codes.length>=max-1){lastCalcFan={fan:res.fan,ruleset:rs};store("lastCalcFan",lastCalcFan)}
+  var amt=payoutAmount(res.fan);
+  var suitTabs=[["m",t("man")],["p",t("dots")],["s",t("bamboo")],
+    ["honors",t("honors")],["flowers",t("flowers")]];
+  var kbdCodes=calcState.suitTab==="honors"?HONORS:
+    calcState.suitTab==="flowers"?FLOWERS:
+    [1,2,3,4,5,6,7,8,9].map(function(n){return n+calcState.suitTab});
+  var have=countsOf(codes);
+  var meldBtns=[["chow",t("chow")],["pong",t("pong")],["kongOpen",t("kongOpen")],
+    ["kongClosed",t("kongClosed")],["flower",t("flower")]];
+  var tagLabel={chow:t("chow"),pong:t("pong"),kongOpen:t("kongOpen"),
+    kongClosed:t("kongClosed"),flower:t("flower")};
+  var winds=[["E",t("east")],["S",t("south")],["W",t("west")],["N",t("north")]];
+  function windOpts(sel){return winds.map(function(w){
+    return '<option value="'+w[0]+'"'+(sel===w[0]?" selected":"")+">"+esc(w[1])+"</option>"}).join("")}
+  var conds=[["selfDraw",t("selfDraw")],["concealed",t("concealed")],
+    ["kongWin",t("kongWin")],["lastTile",t("lastTile")],["robKong",t("robKong")]];
+  return '<div class="card"><div style="display:flex;align-items:center">'+
+    "<strong>"+esc(t("selected"))+" "+tiles.length+"/"+max+"</strong>"+
+    '<span class="sp" style="flex:1"></span>'+
+    '<button class="chip" onclick="undoTile()">⌫</button> '+
+    '<button class="chip" onclick="clearTiles()">'+esc(t("clear"))+"</button></div>"+
+    '<div class="rack" style="margin-top:10px">'+
+    (tiles.length?tiles.map(function(x,i){
+      return '<button class="t" onclick="removeTile('+i+')" aria-label="'+esc(tileLabel(x.code))+'">'+
+        tileSVG(x.code)+(x.tag?'<span class="tag">'+esc(tagLabel[x.tag]||x.tag)+"</span>":"")+"</button>"}).join("")
+      :'<span class="hint">'+esc(t("rackHint"))+"</span>")+"</div>"+
+    '<div class="meldrow">'+meldBtns.map(function(b){
+      return '<button class="'+(calcState.meldMode===b[0]?"on":"")+
+        '" onclick="setMeldMode(\''+b[0]+'\')">'+esc(b[1])+"</button>"}).join("")+"</div>"+
+    '<div class="chips">'+suitTabs.map(function(s){
+      return '<button class="chip '+(calcState.suitTab===s[0]?"on":"")+
+        '" onclick="calcState.suitTab=\''+s[0]+'\';saveCalc();renderCalc()">'+esc(s[1])+"</button>"}).join("")+"</div>"+
+    '<div class="kbd">'+kbdCodes.map(function(c){
+      var n=have[c]||0,limit=isFlower(c)?1:4;
+      return '<button class="tile" '+(n>=limit||tiles.length>=max?"disabled":"")+
+        ' onclick="addTile(\''+c+'\')" aria-label="'+esc(tileLabel(c))+'">'+tileSVG(c)+
+        (n?'<span class="cnt">'+n+"</span>":"")+"</button>"}).join("")+"</div></div>"+
+   (waits.length?'<div class="waitbanner"><strong class="goldtx">🎯 '+esc(t("waiting"))+
+      "</strong>"+stripHTML(waits)+"</div>"
+     :(tiles.length===max-1?'<div class="waitbanner muted">'+esc(t("notWaiting"))+"</div>":""))+
+   '<div class="card"><div class="grid2">'+
+    '<div class="field"><label>'+esc(t("seatWind"))+'</label><select onchange="calcState.seatWind=this.value;saveCalc();renderCalc()">'+
+      windOpts(calcState.seatWind)+"</select></div>"+
+    '<div class="field"><label>'+esc(t("roundWind"))+'</label><select onchange="calcState.roundWind=this.value;saveCalc();renderCalc()">'+
+      windOpts(calcState.roundWind)+"</select></div></div>"+
+    '<h2 class="sec">'+esc(t("conditions"))+'</h2><div class="condgrid">'+
+    conds.map(function(c){
+      return '<label><input type="checkbox" '+(calcState.cond[c[0]]?"checked":"")+
+        ' onchange="calcState.cond[\''+c[0]+'\']=this.checked;saveCalc();renderCalc()">'+
+        esc(c[1])+"</label>"}).join("")+"</div></div>"+
+   '<div class="card"><div style="display:flex;align-items:baseline;gap:10px">'+
+    '<span class="muted">'+esc(t(rs==="tw"?"tai":"total"))+'</span>'+
+    '<span style="font-size:30px;font-weight:900;color:var(--primary)">'+res.fan+" "+
+      esc(t(rs==="tw"?"taiUnit":"fanUnit"))+"</span>"+
+    (res.fan<settings.minFan&&rs==="hk"?'<span class="badge big">'+esc(t("belowMin"))+"</span>":"")+
+    (res.fan>=settings.cap&&rs==="hk"?'<span class="badge gold">'+esc(t("capped"))+"</span>":"")+"</div>"+
+    (res.items.length?'<div class="breakdown">'+res.items.map(function(i){
+      return "<div><span>"+esc(nm(i.name))+"</span><strong>+"+i.fan+"</strong></div>"}).join("")+"</div>"
+      :'<p class="muted small">'+esc(t("rackHint"))+"</p>")+
+    '<div class="grid2" style="margin-top:12px;text-align:center">'+
+    '<div class="card" style="margin:0;background:var(--tile-bg)"><div class="muted small">'+
+      esc(t("selfDraw"))+" · "+esc(t("eachPays"))+'</div><div style="font-size:22px;font-weight:900">$'+
+      amt+"</div></div>"+
+    '<div class="card" style="margin:0;background:var(--tile-bg)"><div class="muted small">'+
+      esc(t("discardWin"))+" · "+esc(t("shooterPays"))+'</div><div style="font-size:22px;font-weight:900">$'+
+      amt+"</div></div></div></div>"}
+function setMeldMode(m){calcState.meldMode=calcState.meldMode===m?null:m;saveCalc();renderCalc()}
+function addTile(code){
+  if(calcState.tiles.length>=maxTiles())return;
+  var tag=calcState.meldMode||(isFlower(code)?"flower":null);
+  calcState.tiles.push({code:code,tag:tag});vibrate(1);
+  if(tag){var size=tag==="flower"?1:(tag.indexOf("kong")===0?4:3);
+    var run=0;for(var i=calcState.tiles.length-1;i>=0;i--){
+      if(calcState.tiles[i].tag===tag)run++;else break}
+    if(run>=size)calcState.meldMode=null}
+  saveCalc();renderCalc()}
+function removeTile(i){calcState.tiles.splice(i,1);saveCalc();renderCalc()}
+function undoTile(){calcState.tiles.pop();saveCalc();renderCalc()}
+function clearTiles(){calcState.tiles=[];calcState.meldMode=null;saveCalc();renderCalc()}
 
-// ============ 渲染 ============
-function fanCell(it){
-  if (editing && (DATA[curId] || isDraftId(curId))) {
-    return '<td class="fan"><div class="step">' +
-      '<button onclick="stepVal(this,-1,\'' + escQ(it.n) + '\')" aria-label="減一">−</button>' +
-      '<input class="fv" type="number" inputmode="numeric" value="' + it.v + '" ' +
-      'onchange="onEdit(this,\'' + escQ(it.n) + '\')" onfocus="this.dataset.old=this.value">' +
-      '<button onclick="stepVal(this,1,\'' + escQ(it.n) + '\')" aria-label="加一">＋</button>' +
-      '</div></td>';
-  }
-  var mod = (it.isCustom && it.def !== undefined) ? '<span class="mod">已自設（預設 ' + it.def + '）</span>' : '';
-  return '<td class="fan"><span class="fv">' + it.v + '</span>' + mod + '</td>';
-}
+/* ================= Screen 3: Ledger ================= */
+function genRoomCode(){var chars="ABCDEFGHJKMNPQRSTUVWXYZ23456789",s="";
+  for(var i=0;i<6;i++){if(i===3)s+="-";s+=chars[Math.floor(Math.random()*chars.length)]}
+  return s}
+var WINDS=["E","S","W","N"];
+var ledger=Object.assign({
+  players:[{name:"東家",score:0},{name:"南家",score:0},
+           {name:"西家",score:0},{name:"北家",score:0}],
+  dealer:0,streak:0,roundWind:0,hands:[],room:genRoomCode(),
+  rotation:{enabled:false,names:["玩家1","玩家2","玩家3","玩家4","玩家5"],
+            sitting:4,horses:[]}},
+  store("ledger")||{});
+if(!ledger.rotation)ledger.rotation={enabled:false,
+  names:["玩家1","玩家2","玩家3","玩家4","玩家5"],sitting:4,horses:[]};
+function saveLedger(){store("ledger",ledger)}
+function windName(i){return t(["east","south","west","north"][i%4])}
+function renderLedger(){
+  var p=ledger.players;
+  function seat(i,pos){
+    return '<div class="seat '+pos+(ledger.dealer===i?" dealer":"")+'">'+
+      '<div class="wind">'+esc(windName(i))+
+      (ledger.dealer===i?' <span class="badge gold">'+esc(t("dealer"))+
+        (ledger.streak>0?" ×"+(ledger.streak+1):"")+"</span>":"")+"</div>"+
+      '<input value="'+esc(p[i].name)+'" maxlength="12" aria-label="'+esc(t("seat"))+
+        '" onchange="ledger.players['+i+'].name=this.value||ledger.players['+i+
+        '].name;saveLedger();renderLedger()">'+
+      '<div class="score '+(p[i].score>0?"pos":p[i].score<0?"neg":"")+'">'+
+        (p[i].score>0?"+":"")+p[i].score+"</div></div>"}
+  $("scr-ledger").innerHTML=
+   '<div class="card" style="display:flex;align-items:center;gap:10px">'+
+    "<div><div class=\"muted small\">"+esc(t("room"))+'</div>'+
+    '<div style="font-size:21px;font-weight:900;letter-spacing:2px">'+esc(ledger.room)+"</div></div>"+
+    '<span style="flex:1"></span>'+
+    '<button class="btn ghost" onclick="openMultiplayer()">👥 '+esc(t("multiplayer"))+"</button></div>"+
+   '<div class="compass">'+seat(2,"pos-n")+seat(3,"pos-w")+
+    '<div class="centerbox pos-c"><div class="round">'+esc(windName(ledger.roundWind))+
+      esc(t("round"))+'</div><div class="small">'+esc(p[ledger.dealer].name)+" "+
+      esc(t("dealer"))+(ledger.streak>0?" · "+esc(t("streak"))+" ×"+(ledger.streak+1):"")+
+      '</div><div class="small">'+esc(t("hands"))+" "+ledger.hands.length+"</div></div>"+
+    seat(0,"pos-e")+seat(1,"pos-s")+"</div>"+
+   (ledger.rotation.enabled?'<p class="muted" style="text-align:center">'+
+      esc(t("sittingOut"))+"：<strong>"+esc(ledger.rotation.names[ledger.rotation.sitting])+
+      "</strong></p>":"")+
+   '<div class="btnrow"><button class="btn gold" style="flex:2" onclick="openRecordWin()">🀄 '+
+      esc(t("recordWin"))+"</button>"+
+    '<button class="btn ghost" onclick="undoHand()" '+(ledger.hands.length?"":"disabled")+">↩ "+
+      esc(t("undo"))+"</button></div>"+
+   '<div class="btnrow">'+
+    '<button class="btn ghost" onclick="openHistory()">'+esc(t("history"))+"</button>"+
+    '<button class="btn ghost" onclick="openStats()">'+esc(t("stats"))+"</button>"+
+    '<button class="btn ghost" onclick="openSettle()">'+esc(t("settle"))+"</button>"+
+    '<button class="btn ghost" onclick="newRound()">'+esc(t("newRound"))+"</button></div>"}
+/* --- multiplayer (local room code; online sync optional) --- */
+function qrLikeSVG(code){
+  var seed=0;for(var i=0;i<code.length;i++)seed=(seed*31+code.charCodeAt(i))>>>0;
+  function rnd(){seed=(seed*1103515245+12345)>>>0;return seed/4294967296}
+  var n=25,cell=8,rects="";
+  function finder(x,y){rects+='<rect x="'+x*cell+'" y="'+y*cell+'" width="'+7*cell+
+    '" height="'+7*cell+'" fill="#111"/><rect x="'+(x+1)*cell+'" y="'+(y+1)*cell+
+    '" width="'+5*cell+'" height="'+5*cell+'" fill="#fff"/><rect x="'+(x+2)*cell+
+    '" y="'+(y+2)*cell+'" width="'+3*cell+'" height="'+3*cell+'" fill="#111"/>'}
+  for(var y=0;y<n;y++)for(var x=0;x<n;x++){
+    var inFinder=(x<8&&y<8)||(x>n-9&&y<8)||(x<8&&y>n-9);
+    if(!inFinder&&rnd()>0.52)rects+='<rect x="'+x*cell+'" y="'+y*cell+
+      '" width="'+cell+'" height="'+cell+'" fill="#111"/>'}
+  finder(0,0);finder(n-7,0);finder(0,n-7);
+  return '<svg viewBox="0 0 '+n*cell+" "+n*cell+'" width="200" height="200" '+
+    'role="img" aria-label="'+esc(code)+'"><rect width="100%" height="100%" fill="#fff"/>'+
+    rects+"</svg>"}
+function inviteLink(){return "https://playfinder.app/mahjong/?room="+ledger.room}
+function openMultiplayer(){
+  openModal("<h2>"+esc(t("multiplayer"))+"</h2>"+
+   '<p class="muted" style="line-height:1.6">'+esc(t("optionalSync"))+"</p>"+
+   '<div class="qrbox">'+qrLikeSVG(ledger.room)+"</div>"+
+   '<p style="text-align:center;font-size:24px;font-weight:900;letter-spacing:3px;margin:12px 0 4px">'+
+     esc(ledger.room)+"</p>"+
+   '<p class="muted small" style="text-align:center;word-break:break-all">'+esc(inviteLink())+"</p>"+
+   '<div class="pickgrid">'+ledger.players.map(function(p,i){
+      return "<button disabled>"+esc(windName(i))+" · "+esc(p.name)+
+        '<br><span class="small">● '+esc(t("online"))+"</span></button>"}).join("")+"</div>"+
+   '<div class="btnrow"><button class="btn" onclick="copyText(inviteLink())">'+
+     esc(t("copyInvite"))+"</button>"+
+   '<button class="btn gold" onclick="shareText(\''+esc(t("inviteText"))+" "+esc(ledger.room)+
+     "\\n'+inviteLink())\">"+esc(t("share"))+"</button></div>"+
+   '<button class="btn ghost block" onclick="ledger.room=genRoomCode();saveLedger();renderLedger();openMultiplayer()">↻ '+
+     esc(t("room"))+"</button>")}
+/* --- record win --- */
+var rec={winner:0,type:"self",shooter:1,fan:3};
+function openRecordWin(){
+  if(lastCalcFan&&lastCalcFan.fan>0)rec.fan=Math.min(lastCalcFan.fan,settings.cap);
+  renderRecordWin()}
+function renderRecordWin(){
+  var p=ledger.players,deltas=handDeltas(rec.winner,rec.type,rec.shooter,rec.fan);
+  openModal("<h2>"+esc(t("recordWin"))+"</h2>"+
+   '<h2 class="sec">'+esc(t("winner"))+'</h2><div class="pickgrid">'+
+    p.map(function(pl,i){return '<button class="'+(rec.winner===i?"on":"")+
+      '" onclick="rec.winner='+i+";if(rec.shooter==="+i+")rec.shooter=("+i+
+      '+1)%4;renderRecordWin()">'+esc(windName(i))+"<br>"+esc(pl.name)+"</button>"}).join("")+"</div>"+
+   '<div class="pickgrid two">'+
+    '<button class="'+(rec.type==="self"?"on":"")+'" onclick="rec.type=\'self\';renderRecordWin()">'+
+      esc(t("selfDraw"))+"</button>"+
+    '<button class="'+(rec.type==="discard"?"on":"")+'" onclick="rec.type=\'discard\';renderRecordWin()">'+
+      esc(t("discardWin"))+"</button></div>"+
+   (rec.type==="discard"?'<h2 class="sec">'+esc(t("whoDiscarded"))+'</h2><div class="pickgrid">'+
+    p.map(function(pl,i){return '<button class="'+(rec.shooter===i?"on":"")+'" '+
+      (i===rec.winner?"disabled":"")+' onclick="rec.shooter='+i+';renderRecordWin()">'+
+      esc(windName(i))+"<br>"+esc(pl.name)+"</button>"}).join("")+"</div>":"")+
+   '<h2 class="sec" style="text-align:center">'+esc(t("fanCount"))+"</h2>"+
+   '<div class="stepper"><button onclick="rec.fan=Math.max(0,rec.fan-1);renderRecordWin()">−</button>'+
+    '<div class="val">'+rec.fan+" "+esc(t("fanUnit"))+"</div>"+
+    '<button onclick="rec.fan=Math.min(13,rec.fan+1);renderRecordWin()">＋</button></div>'+
+   (lastCalcFan?'<button class="btn ghost block" onclick="rec.fan='+lastCalcFan.fan+
+      ';renderRecordWin()">'+esc(t("importCalc"))+"（"+lastCalcFan.fan+" "+
+      esc(t("fanUnit"))+"）</button>"
+     :'<p class="muted small" style="text-align:center">'+esc(t("noCalcYet"))+"</p>")+
+   '<h2 class="sec">'+esc(t("preview"))+'</h2><div class="card" style="margin:0"><div class="breakdown">'+
+    p.map(function(pl,i){return "<div><span>"+esc(windName(i))+" "+esc(pl.name)+
+      '</span><strong class="'+(deltas[i]>0?"goldtx":deltas[i]<0?"crimson":"")+'">'+
+      (deltas[i]>0?"+":"")+deltas[i]+"</strong></div>"}).join("")+"</div>"+
+    '<p class="muted small">'+(rec.winner===ledger.dealer?esc(t("streak"))+"（"+esc(t("dealer"))+"）"
+      :esc(t("dealer"))+" → "+esc(p[(ledger.dealer+1)%4].name))+"</p></div>"+
+   '<div class="btnrow"><button class="btn ghost" onclick="closeModal()">'+esc(t("cancel"))+"</button>"+
+   '<button class="btn gold" style="flex:2" onclick="confirmRecord()">'+esc(t("confirm"))+"</button></div>"+
+   '<button class="btn ghost block" onclick="confirmDraw()">'+esc(t("recordDraw"))+"</button>")}
+function applyHand(hand){
+  hand.deltas.forEach(function(d,i){ledger.players[i].score+=d});
+  ledger.hands.push(hand)}
+function rotateAfterWin(winner){
+  if(winner===ledger.dealer){ledger.streak++}
+  else{ledger.streak=0;ledger.dealer=(ledger.dealer+1)%4;
+    if(ledger.dealer===0)ledger.roundWind=(ledger.roundWind+1)%4}
+  if(ledger.rotation.enabled)
+    ledger.rotation.sitting=(ledger.rotation.sitting+1)%5}
+function confirmRecord(){
+  var deltas=handDeltas(rec.winner,rec.type,rec.shooter,rec.fan);
+  applyHand({ts:Date.now(),winner:rec.winner,type:rec.type,
+    shooter:rec.type==="discard"?rec.shooter:null,fan:rec.fan,deltas:deltas,
+    dealerBefore:ledger.dealer,streakBefore:ledger.streak,
+    roundBefore:ledger.roundWind,sittingBefore:ledger.rotation.sitting});
+  rotateAfterWin(rec.winner);saveLedger();closeModal();renderLedger();vibrate(2);
+  toast(ledger.players[rec.winner].name+" "+t("win")+" "+rec.fan+" "+t("fanUnit"))}
+function confirmDraw(){
+  applyHand({ts:Date.now(),winner:null,type:"draw",shooter:null,fan:0,
+    deltas:[0,0,0,0],dealerBefore:ledger.dealer,streakBefore:ledger.streak,
+    roundBefore:ledger.roundWind,sittingBefore:ledger.rotation.sitting});
+  rotateAfterWin(-1);saveLedger();closeModal();renderLedger();toast(t("drawGame"))}
+function undoHand(){
+  var h=ledger.hands.pop();if(!h)return;
+  h.deltas.forEach(function(d,i){ledger.players[i].score-=d});
+  ledger.dealer=h.dealerBefore;ledger.streak=h.streakBefore;
+  ledger.roundWind=h.roundBefore;
+  if(h.sittingBefore!=null)ledger.rotation.sitting=h.sittingBefore;
+  saveLedger();renderLedger();toast(t("undo"))}
+function newRound(){
+  if(!confirm(t("newRound")+"？"))return;
+  ledger.players.forEach(function(p){p.score=0});
+  ledger.hands=[];ledger.dealer=0;ledger.streak=0;
+  ledger.roundWind=(ledger.roundWind+1)%4;
+  saveLedger();renderLedger()}
+/* --- history / stats / settlement --- */
+var histFilter="all";
+function openHistory(){
+  var chips=[["all",t("filterAll")],["self",t("filterSelf")],["discard",t("filterDiscard")]];
+  var rows=ledger.hands.map(function(h,i){return{h:h,i:i}}).reverse()
+    .filter(function(x){return histFilter==="all"||x.h.type===histFilter});
+  openModal("<h2>"+esc(t("history"))+"</h2>"+
+   '<div class="chips">'+chips.map(function(c){
+      return '<button class="chip '+(histFilter===c[0]?"on":"")+
+        '" onclick="histFilter=\''+c[0]+'\';openHistory()">'+esc(c[1])+"</button>"}).join("")+"</div>"+
+   (rows.length?'<div class="card">'+rows.map(function(x){var h=x.h;
+      var label=h.type==="draw"?t("drawGame"):
+        ledger.players[h.winner].name+" "+t("win")+" · "+
+        (h.type==="self"?t("selfDraw"):t("discardWin")+" "+
+          (h.shooter!=null?ledger.players[h.shooter].name:""))+" · "+
+        h.fan+" "+t("fanUnit");
+      var gain=h.winner!=null?h.deltas[h.winner]:0;
+      return '<div class="histrow"><span class="muted small">#'+(x.i+1)+"</span>"+
+        '<span style="flex:1">'+esc(label)+'<br><span class="muted small">'+
+        new Date(h.ts).toLocaleString(lang==="zh"?"zh-Hant":"en")+"</span></span>"+
+        (gain?'<strong class="goldtx">+'+gain+"</strong>":"")+
+        '<button class="chip" onclick="deleteHand('+x.i+')">'+esc(t("deleteHand"))+"</button></div>"}).join("")+"</div>"
+     :'<div class="empty">'+esc(t("noHistory"))+"</div>"))}
+function deleteHand(i){
+  var h=ledger.hands[i];if(!h)return;
+  h.deltas.forEach(function(d,j){ledger.players[j].score-=d});
+  ledger.hands.splice(i,1);saveLedger();renderLedger();openHistory()}
+function openStats(){
+  var hands=ledger.hands.filter(function(h){return h.type!=="draw"});
+  var dist={};hands.forEach(function(h){dist[h.fan]=(dist[h.fan]||0)+1});
+  var maxCount=Math.max.apply(null,[1].concat(Object.keys(dist).map(function(k){return dist[k]})));
+  openModal("<h2>"+esc(t("stats"))+"</h2>"+
+   '<div class="card">'+ledger.players.map(function(p,i){
+      var wins=hands.filter(function(h){return h.winner===i});
+      var avg=wins.length?(wins.reduce(function(s,h){return s+h.fan},0)/wins.length).toFixed(1):"0";
+      var mx=wins.length?Math.max.apply(null,wins.map(function(h){return h.fan})):0;
+      return '<div style="margin-bottom:14px"><strong>'+esc(windName(i))+" "+esc(p.name)+
+        '</strong><div class="statgrid" style="margin-top:8px">'+
+        "<div><div class=\"n\">"+wins.length+'</div><div class="muted small">'+esc(t("hands"))+"</div></div>"+
+        "<div><div class=\"n\">"+(hands.length?Math.round(wins.length/hands.length*100):0)+
+          '%</div><div class="muted small">'+esc(t("winRate"))+"</div></div>"+
+        "<div><div class=\"n\">"+avg+'</div><div class="muted small">'+esc(t("avgFan"))+"</div></div>"+
+        "<div><div class=\"n\">"+mx+'</div><div class="muted small">'+esc(t("maxFan"))+"</div></div>"+
+        "</div></div>"}).join("")+"</div>"+
+   '<h2 class="sec">'+esc(t("distribution"))+'</h2><div class="card">'+
+   (Object.keys(dist).length?Object.keys(dist).sort(function(a,b){return a-b}).map(function(f){
+      return '<div style="display:flex;align-items:center;gap:10px;margin:7px 0">'+
+        '<span style="width:52px">'+f+" "+esc(t("fanUnit"))+'</span>'+
+        '<span class="bar-wrap"><span class="bar-fill" style="display:block;width:'+
+        Math.round(dist[f]/maxCount*100)+'%"></span></span><strong>'+dist[f]+"</strong></div>"}).join("")
+     :'<p class="muted">'+esc(t("noHistory"))+"</p>")+"</div>")}
+function settleText(){
+  var ranked=ledger.players.slice().sort(function(a,b){return b.score-a.score});
+  var lines=["🀄 "+t("settle")+" · "+t("room")+" "+ledger.room];
+  ranked.forEach(function(p,i){lines.push((i+1)+". "+p.name+" "+(p.score>0?"+":"")+p.score)});
+  settleTransfers(ledger.players).forEach(function(x){
+    lines.push(x.from+" → "+x.to+"：$"+x.amount)});
+  return lines.join("\n")}
+function openSettle(){
+  var ranked=ledger.players.map(function(p,i){return{p:p,i:i}})
+    .sort(function(a,b){return b.p.score-a.p.score});
+  var transfers=settleTransfers(ledger.players);
+  openModal("<h2>"+esc(t("settle"))+"</h2>"+
+   '<h2 class="sec">'+esc(t("ranking"))+'</h2><div class="card"><div class="breakdown">'+
+    ranked.map(function(x,r){return "<div><span>"+(r===0?"🏆 ":"")+(r+1)+". "+
+      esc(windName(x.i))+" "+esc(x.p.name)+'</span><strong class="'+
+      (x.p.score>0?"goldtx":x.p.score<0?"crimson":"")+'">'+
+      (x.p.score>0?"+":"")+x.p.score+"</strong></div>"}).join("")+"</div></div>"+
+   '<h2 class="sec">'+esc(t("transfers"))+"</h2>"+
+   (transfers.length?'<div class="card"><div class="breakdown">'+transfers.map(function(x){
+      return "<div><span>"+esc(x.from)+" → "+esc(x.to)+'</span><strong>$'+x.amount+
+        "</strong></div>"}).join("")+"</div></div>"
+     :'<div class="empty">'+esc(t("even"))+"</div>")+
+   '<div class="btnrow"><button class="btn" onclick="shareText(settleText())">'+
+     esc(t("share"))+"</button>"+
+   '<button class="btn gold" onclick="downloadReceipt()">'+esc(t("downloadPng"))+"</button></div>")}
+function downloadReceipt(){
+  var ranked=ledger.players.slice().sort(function(a,b){return b.score-a.score});
+  var transfers=settleTransfers(ledger.players);
+  var cv=document.createElement("canvas");cv.width=720;
+  cv.height=300+ranked.length*56+transfers.length*48;
+  var g=cv.getContext("2d");
+  g.fillStyle="#F7F5F0";g.fillRect(0,0,cv.width,cv.height);
+  g.fillStyle="#0F5C4C";g.fillRect(0,0,cv.width,110);
+  g.fillStyle="#FFFFFF";g.font="bold 40px sans-serif";
+  g.fillText("麻雀結算 · "+ledger.room,40,68);
+  g.fillStyle="#1A211E";var y=175;
+  ranked.forEach(function(p,i){g.font="bold 34px sans-serif";
+    g.fillText((i+1)+". "+p.name,40,y);
+    g.textAlign="right";g.fillText((p.score>0?"+":"")+p.score,680,y);
+    g.textAlign="left";y+=56});
+  y+=16;g.strokeStyle="#C8963E";g.lineWidth=3;
+  g.beginPath();g.moveTo(40,y);g.lineTo(680,y);g.stroke();y+=52;
+  transfers.forEach(function(x){g.font="30px sans-serif";
+    g.fillText(x.from+" → "+x.to,40,y);
+    g.textAlign="right";g.fillText("$"+x.amount,680,y);g.textAlign="left";y+=48});
+  g.fillStyle="#5E6B66";g.font="24px sans-serif";
+  g.fillText(new Date().toLocaleString(),40,cv.height-36);
+  var a=document.createElement("a");
+  a.href=cv.toDataURL("image/png");a.download="mahjong-settle-"+ledger.room+".png";
+  document.body.appendChild(a);a.click();document.body.removeChild(a);
+  toast(t("downloadPng"))}
 
-function renderTable(t){
-  document.getElementById("note").textContent = (t.kind !== "preset" && t.name) ? "《" + t.name + "》" + (t.note ? " — " + t.note : "") : (t.note || "");
-  var meta = document.getElementById("meta");
-  if (t.kind === "preset") { meta.style.display = "none"; }
-  else {
-    meta.style.display = "";
-    var bits = [];
-    if (t.author) bits.push("作者：" + escH(t.author));
-    if (t.kind === "online") bits.push("⭐ " + (t.stars||0) + " · 💬 " + (t.commentsN||0));
-    else bits.push(t.published ? "⭐ " + (t.stars||0) + "（已上載）" : '存咗喺本機<span class="badge">未上載</span>');
-    meta.innerHTML = bits.join(" · ");
-  }
-  var h = "";
-  t.groups.forEach(function(g){
-    h += '<div class="sect">' + escH(g.name) + '</div><table>';
-    g.items.forEach(function(it){
-      var exLabel = (it.ex && DATA[curId] && EXA_LABEL[curId]) ? " · " + EXA_LABEL[curId] : "";
-      h += '<tr' + (it.ex ? ' class="exa"' : '') + '>' +
-        '<td class="name">' + escH(it.n) +
-        (it.en ? '<small>' + escH(it.en) + exLabel + '</small>' : "") +
-        '</td>' +
-        '<td class="desc">' + escH(it.d||"") + '</td>' +
-        fanCell(it) + '</tr>';
-    });
-    h += '</table>';
-  });
-  document.getElementById("content").innerHTML = h;
-  renderCmts(t);
-}
+/* ================= Screen 4: Settings ================= */
+function renderSettings(){
+  var s=settings;
+  function selRow(label,desc,inner){
+    return '<div class="setrow"><div class="lab">'+esc(label)+
+      (desc?"<small>"+esc(desc)+"</small>":"")+"</div>"+inner+"</div>"}
+  function switchRow(key,label,desc){
+    return '<div class="setrow"><div class="lab">'+esc(label)+
+      (desc?"<small>"+esc(desc)+"</small>":"")+'</div>'+
+      '<span class="switch"><input type="checkbox" '+(s[key]?"checked":"")+
+      ' onchange="settings.'+key+'=this.checked;saveSettings()" aria-label="'+
+      esc(label)+'"><span class="tr"></span></span></div>'}
+  function opts(list,cur){return list.map(function(o){
+    return '<option value="'+o[0]+'"'+(String(cur)===String(o[0])?" selected":"")+">"+
+      esc(o[1])+"</option>"}).join("")}
+  $("scr-settings").innerHTML=
+   '<div class="card">'+
+    selRow(t("minFan"),"",'<select onchange="settings.minFan=+this.value;saveSettings()">'+
+      opts([[0,"0"],[1,"1"],[2,"2"],[3,"3"]],s.minFan)+"</select>")+
+    selRow(t("cap"),"",'<select onchange="settings.cap=+this.value;saveSettings()">'+
+      opts([[8,"8"],[10,"10"],[13,"13"]],s.cap)+"</select>")+
+    selRow(t("la"),"",'<select onchange="setLa(this.value)">'+
+      opts([["half",t("halfLa")],["full",t("fullLa")],["none",t("noLa")]],s.la)+"</select>")+
+    selRow(t("baseStake"),"",'<select onchange="setPreset(this.value)">'+
+      opts(Object.keys(PRESETS).map(function(k){
+        return[k,PRESETS[k][lang]||PRESETS[k].zh]}),s.preset)+"</select>")+
+    (s.preset==="custom"?selRow(t("custom"),"",
+      '<input type="number" min="1" value="'+s.customBase+
+      '" style="width:90px;padding:9px;border-radius:10px;border:1px solid var(--line);background:var(--card)" '+
+      'onchange="settings.customBase=Math.max(1,+this.value||1);'+
+      'settings.matrix=presetMatrix(\'custom\',settings.customBase);saveSettings()">'):"")+
+   "</div>"+
+   '<div class="card">'+
+    switchRow("noFlower",t("noFlower"),"")+
+    switchRow("menqing",t("menqing"),"")+
+    switchRow("fakeWait",t("fakeWait"),"")+
+    switchRow("flowerYao",t("flowerYao"),"")+
+    switchRow("baoZimo",t("baoZimo"),"")+
+   "</div>"+
+   '<div class="btnrow"><button class="btn" onclick="openMatrix()">'+esc(t("editMatrix"))+"</button>"+
+   '<button class="btn gold" onclick="openRotation()">'+esc(t("rotation"))+"</button></div>"+
+   '<p class="muted small" style="text-align:center">'+esc(t("settingsNote"))+"</p>"}
+function setPreset(key){settings.preset=key;
+  settings.matrix=presetMatrix(key,settings.customBase,settings.la);
+  saveSettings();renderSettings()}
+function setLa(v){settings.la=v;
+  settings.matrix=presetMatrix(settings.preset,settings.customBase,v);
+  saveSettings();renderSettings()}
+function openMatrix(){
+  var m=settings.matrix,fields="";
+  for(var f=1;f<=13;f++)fields+='<div class="field"><label>'+f+" "+esc(t("fanUnit"))+
+    '</label><input type="number" min="0" id="mx'+f+'" value="'+(m[f]||0)+'"></div>';
+  openModal("<h2>"+esc(t("matrix"))+"</h2>"+
+   '<p class="muted small">'+esc(t("discardWin"))+" · "+esc(t("shooterPays"))+"</p>"+
+   '<div class="matrix">'+fields+"</div>"+
+   '<div class="btnrow"><button class="btn ghost" onclick="resetMatrix()">'+
+     esc(t("resetPreset"))+"</button>"+
+   '<button class="btn" onclick="saveMatrix()">'+esc(t("save"))+"</button></div>")}
+function saveMatrix(){
+  for(var f=1;f<=13;f++)settings.matrix[f]=Math.max(0,+$("mx"+f).value||0);
+  saveSettings();closeModal();toast(t("save"))}
+function resetMatrix(){
+  settings.matrix=presetMatrix(settings.preset,settings.customBase,settings.la);
+  saveSettings();openMatrix()}
+function openRotation(){
+  var r=ledger.rotation;
+  var horseCodes=HONORS.concat(FLOWERS);
+  openModal("<h2>"+esc(t("rotation"))+"</h2>"+
+   '<div class="setrow"><div class="lab">'+esc(t("enableRotation"))+"</div>"+
+    '<span class="switch"><input type="checkbox" '+(r.enabled?"checked":"")+
+    ' onchange="ledger.rotation.enabled=this.checked;saveLedger();renderLedger()">'+
+    '<span class="tr"></span></span></div>'+
+   '<h2 class="sec">'+esc(t("names5"))+'</h2><div class="card">'+
+    r.names.map(function(n,i){
+      return '<div class="setrow"><span class="badge '+(r.sitting===i?"gold":"soft")+'">'+
+        (r.sitting===i?esc(t("sittingOut")):esc(windName(i)))+"</span>"+
+        '<input value="'+esc(n)+'" maxlength="12" style="flex:1;padding:9px;border-radius:10px;'+
+        'border:1px solid var(--line);background:var(--card)" onchange="ledger.rotation.names['+i+
+        ']=this.value;saveLedger();renderLedger()"></div>'}).join("")+"</div>"+
+   '<button class="btn ghost block" onclick="ledger.rotation.sitting='+
+     '(ledger.rotation.sitting+1)%5;saveLedger();renderLedger();openRotation()">↻ '+
+     esc(t("rotateNow"))+"</button>"+
+   '<h2 class="sec">'+esc(t("horses"))+'</h2><p class="muted small">'+esc(t("horseNote"))+"</p>"+
+   '<div class="kbd" style="grid-template-columns:repeat(8,1fr)">'+
+    horseCodes.map(function(c){
+      var on=r.horses.indexOf(c)>=0;
+      return '<button class="tile" style="'+(on?"outline:3px solid var(--gold)":"")+
+        '" onclick="toggleHorse(\''+c+'\')" aria-label="'+esc(tileLabel(c))+'">'+
+        tileSVG(c)+"</button>"}).join("")+"</div>"+
+   (r.horses.length?stripHTML(r.horses):"")+
+   '<div class="btnrow"><button class="btn" onclick="closeModal()">'+esc(t("save"))+"</button></div>")}
+function toggleHorse(c){
+  var h=ledger.rotation.horses,i=h.indexOf(c);
+  if(i>=0)h.splice(i,1);else if(h.length<4)h.push(c);
+  saveLedger();openRotation();vibrate(1)}
 
-function renderMine(){
-  document.getElementById("note").textContent = "你儲存嘅表。存咗就改唔到，想改就複製做新表。";
-  document.getElementById("meta").style.display = "none";
-  document.getElementById("cmts").innerHTML = "";
-  var l = getSaved().slice().sort(function(a,b){ return a.created < b.created ? 1 : -1; });
-  var h = "";
-  if (!l.length) {
-    h = '<div class="empty">仲未有你自己嘅表。<br>喺任何張表撳「💾 存做新表」，改名就存到（只存喺你部機）。<br>想公開俾人俾星留言，就喺表入面撳「⬆ 上載排名」。</div>';
-  } else {
-    h = '<div class="rows">';
-    l.forEach(function(t){
-      h += '<div class="row fltr" onclick="openSaved(\'' + t.id + '\')">' +
-        '<div class="rn">' + escH(t.name) + '<small>' + escH(t.author||"匿名") + ' · ' + escH((t.created||"").slice(0,10)) +
-        (t.draft ? ' · <span class="badge">副本（改緊）</span>' : t.published ? ' · ⭐ ' + (t.stars||0) : ' · <span class="badge">未上載</span>') + '</small></div>' +
-        '<div class="rs">' + escH(t.unit||"番") + '</div></div>';
-    });
-    h += '</div>';
-  }
-  document.getElementById("content").innerHTML = h;
-}
-
-function renderRank(){
-  document.getElementById("note").textContent = "網上表格排名，最多人俾星嘅排最前。撳入去睇同俾星。";
-  document.getElementById("meta").style.display = "none";
-  document.getElementById("cmts").innerHTML = "";
-  var el = document.getElementById("content");
-  if (!rankCache) el.innerHTML = '<div class="empty">載入排名中…</div>';
-  else drawRank(rankCache);
-  fetch(API + "/tables").then(function(r){ return r.json(); }).then(function(j){
-    rankCache = j.tables || [];
-    if (curId === "rank") drawRank(rankCache);
-    announce("排名已載入，共 " + rankCache.length + " 張表");
-  }).catch(function(){
-    if (curId === "rank" && !rankCache)
-      el.innerHTML = '<div class="empty">網絡唔通，載唔到排名。<br>預設表同你嘅表照用得。</div>';
-    announce("網絡唔通，載唔到排名");
-  });
-}
-function drawRank(list){
-  var h = "";
-  if (!list.length) h = '<div class="empty">仲未有人上載表。<br>做第一個：先撳「💾 存做新表」留低你張版，再喺表入面撳「⬆ 上載排名」。</div>';
-  else {
-    h = '<div class="rows">';
-    list.forEach(function(x, i){
-      h += '<div class="row fltr" onclick="openOnline(\'' + x.id + '\')">' +
-        '<div class="rankn' + (i < 3 ? ' top' : '') + '">' + (i+1) + '</div>' +
-        '<div class="rn">' + escH(x.name) + '<small>' + escH(x.author||"匿名") + ' · 💬 ' + (x.comments||0) + '</small></div>' +
-        '<div class="rs">⭐ ' + (x.stars||0) + '</div></div>';
-    });
-    h += '</div>';
-  }
-  document.getElementById("content").innerHTML = h;
-}
-
-function renderCmts(t){
-  var el = document.getElementById("cmts");
-  var oid = oidOf(t);
-  if (!oid || !showCmts) { el.innerHTML = ""; return; }
-  var listHtml;
-  if (!cmtCache) listHtml = '<div class="empty" style="margin:0">載入留言中…</div>';
-  else if (!cmtCache.length) listHtml = '<div class="cmt"><p>仲未有留言，做第一個！</p></div>';
-  else {
-    listHtml = cmtCache.slice().reverse().map(function(c){
-      return '<div class="cmt"><b>' + escH(c.n) + '</b><span>' + escH((c.ts||"").slice(0,10)) + '</span><p>' + escH(c.t) + '</p></div>';
-    }).join("");
-  }
-  el.innerHTML = '<div class="cmts"><h3>💬 留言</h3>' + listHtml +
-    '<div class="cmtform">' +
-    '<input id="cmt-name" type="text" maxlength="20" required aria-required="true" aria-label="你個名（留言用）" placeholder="你個名（留言記得留個名）" value="' + escH(myName()) + '">' +
-    '<textarea id="cmt-text" maxlength="200" required aria-required="true" aria-label="留言內容" placeholder="寫啲乜（例如：呢張表好使！）"></textarea>' +
-    '<button id="cmt-btn" onclick="postCmt()">出留言</button>' +
-    '</div></div>';
-}
-
-function render(){
-  renderTabs();
-  var t = currentTable();
-  // P2-5：第一次用（未讀過提示卡）喺預設表頂加一張三步提示卡
-  var intro = document.getElementById("intro");
-  if (intro) intro.parentNode.removeChild(intro);
-  if (t && t.kind === "preset" && !localStorage.getItem("mjfan.seen")) {
-    var d = document.createElement("div");
-    d.id = "intro";
-    d.className = "intro";
-    d.innerHTML = '<b>第一次用？照住三步就得</b><ol>' +
-      '<li>上面揀返張你想用嘅番數表</li>' +
-      '<li>撳「✏️ 自設番數」改番數</li>' +
-      '<li>撳「💾 存做新表」留低自己張版（只存喺你部機）</li>' +
-      '</ol><button onclick="dismissIntro()">知道了</button>';
-    document.getElementById("content").parentNode.insertBefore(d, document.getElementById("content"));
-  }
-  if (curId === "mine") { renderBar(null); renderMine(); }
-  else if (curId === "rank") { renderBar(null); renderRank(); }
-  else if (!t) {
-    if (curId.slice(0,2) === "o:") {
-      // 開機還原 o: 表而 cache 失蹤：render 唔會自動 fetch，要喺度叫 loadOnline（否則永久卡「載入中」）
-      if (!loadOnlineBusy(curId.slice(2))) loadOnline(curId.slice(2));
-    } else { curId = "hk"; render(); }
-  }
-  else {
-    renderBar(t);
-    renderTable(t);
-    document.getElementById("srchwrap").style.display = "";
-  }
-  var sw = document.getElementById("srchwrap");
-  var q = document.getElementById("q");
-  if (q) q.placeholder = (curId === "mine") ? "🔍 搜尋我嘅表" : (curId === "rank") ? "🔍 搜尋網上表格" : "🔍 搜尋番種（例如：清一色）";
-}
-
-// ============ 網上表載入 ============
-var onlineBusy = {};
-function loadOnlineBusy(oid){ return !!onlineBusy[oid]; }
-function loadOnline(oid){
-  if (onlineBusy[oid]) return;   // 防重複 fetch
-  onlineBusy[oid] = true;
-  var c = ocache(oid);
-  if (c) { render(); }
-  else {
-    // 無 cache：顯示載入狀態（開機還原路徑靠呢個，唔係經 switchTo）
-    document.getElementById("note").textContent = "載入表格中…";
-    document.getElementById("content").innerHTML = '<div class="empty">載入中…</div>';
-    document.getElementById("meta").style.display = "none";
-    document.getElementById("cmts").innerHTML = "";
-    renderBar(null);
-  }
-  fetch(API + "/table/" + oid).then(function(r){
-    if (r.status === 404) throw new Error("notfound");
-    return r.json();
-  }).then(function(j){
-    var t = fromApi(j);
-    ocacheSet(oid, t);
-    if (curId === "o:" + oid) { if (showCmts) cmtCache = t.comments; render(); }
-  }).catch(function(){
-    if (curId === "o:" + oid && !ocache(oid)) {
-      document.getElementById("note").textContent = "載唔到呢張表（可能已刪或者網絡唔通）";
-      document.getElementById("content").innerHTML = '<div class="empty">載唔到呢張網上表格。<br>可以去 🏆 排名 揀第二張，或者用返預設表。</div>';
-    }
-  }).then(function(){ delete onlineBusy[oid]; });
-}
-function openOnline(id){ switchTo("o:" + id); }
-function openSaved(id){ switchTo("s:" + id); }
-// P3-4：支援 ?t=<oid> 深連結（網頁版／分享連結直接開到嗰張網上表）
-(function deepLink(){
-  var m = /[?&]t=([a-z0-9]{6,16})/.exec(window.location.search || "");
-  if (!m) return;
-  localStorage.setItem("mjfan.last", "o:" + m[1]);
-  curId = "o:" + m[1];
-  showCmts = false; cmtCache = null;
-  render();
-  loadOnline(m[1]);
-})();
-
-// ============ 編輯（預設表自設番數） ============
-function toggleEdit(){
-  editing = !editing;
-  localStorage.setItem("mjfan.edit", editing ? "1" : "0");
-  render();
-}
-function resetAll(){
-  if (!DATA[curId]) return;
-  var id = curId;
-  var hadCustom = Object.keys(custom(id)).length > 0;
-  if (!hadCustom) { uiToast("已經係預設番數"); return; }
-  if (!window.confirm("確定還原「" + DATA[id].title + "」全部預設番數？你嘅自設會全部清除。")) return;
-  localStorage.removeItem("mjfan.custom." + id);
-  uiToast("已還原預設番數");
-  render();
-}
-function applyEdit(input, name, raw){
-  var id = curId;
-  // 草稿副本：直接改張表嘅值（唔經 preset custom override）
-  var dt = isDraftId(id) ? getSavedById(id.slice(2)) : null;
-  if (dt) {
-    var dv = parseInt(raw, 10); if (isNaN(dv) || dv < 0) dv = 0;
-    dt.groups.forEach(function(g){ g.items.forEach(function(it){ if (it.n === name) it.v = dv; }); });
-    upsertSaved(dt); render(); return;
-  }
-  if (raw === "") { setCustom(id, name, null); render(); return; }
-  var v = parseInt(raw, 10);
-  if (isNaN(v) || v < 0) v = 0;
-  var def = findDef(id, name);
-  if (def !== null && v === def) setCustom(id, name, null); else setCustom(id, name, v);
-  render();
-}
-function onEdit(input, name){ applyEdit(input, name, input.value.trim()); }
-function stepVal(btn, d, name){
-  var input = btn.parentNode.querySelector("input");
-  var id = curId;
-  // 草稿副本：底值係張表自己嗰個值
-  var dt = isDraftId(id) ? getSavedById(id.slice(2)) : null;
-  if (dt) {
-    var bv = 0;
-    dt.groups.forEach(function(g){ g.items.forEach(function(it){ if (it.n === name) bv = it.v; }); });
-    var nv = Math.max(0, bv + d);
-    input.value = nv;
-    applyEdit(input, name, String(nv));
-    return;
-  }
-  var def = findDef(id, name);
-  var c = custom(id);
-  var v = (c[name] !== undefined) ? c[name] : (def === null ? 0 : def);
-  v = Math.max(0, v + d);
-  input.value = v;
-  applyEdit(input, name, String(v));
-}
-
-// ============ 搜尋／返頂 ============
-function onSearch(qs){
-  var q = qs.trim();
-  var rows = document.querySelectorAll("#content tr, #content .row");
-  var shown = 0;
-  rows.forEach(function(el){
-    var ok = (!q || el.textContent.indexOf(q) !== -1);
-    el.style.display = ok ? "" : "none";
-    if (ok) shown++;
-  });
-  // P2-1：搵唔到時畀個清楚提示（老人家唔會以為個 app 壞咗）
-  var old = document.getElementById("nores");
-  if (old) old.parentNode.removeChild(old);
-  if (q && shown === 0 && rows.length) {
-    var d = document.createElement("div");
-    d.id = "nores";
-    d.className = "empty";
-    d.innerHTML = '搵唔到「' + escH(q) + '」。<br>撳「🔍 搜尋」清空咗再搵。';
-    var c = document.getElementById("content");
-    c.insertBefore(d, c.firstChild);
-  }
-}
-function toTop(){
-  var smooth = !window.matchMedia || !window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-  window.scrollTo({ top: 0, behavior: smooth ? "smooth" : "auto" });
-}
-window.addEventListener("scroll", function(){
-  document.getElementById("btn-top").style.display = window.scrollY > 300 ? "block" : "none";
-});
-
-// ============ 存表／上載 ============
-function saveNewTable(){
-  var t = currentTable(); if (!t) return;
-  // 草稿副本：改名就鎖定做正式表
-  if (t.draft) {
-    var name2 = window.prompt("俾呢張表改個名（存咗就改唔到，想改就再複製做新表）：", t.name);
-    if (name2 === null) return;
-    name2 = name2.trim().slice(0, 40);
-    if (!name2) { uiToast("要有個名先存得"); return; }
-    t.name = name2; t.draft = false; t.note = "";
-    if (!upsertSaved(t)) return;
-    render();
-    announce("已儲存，呢張表而家鎖定");
-    uiToast("已儲存，鎖定喇。想公開就撳「⬆ 上載排名」");
-    return;
-  }
-  var defName = t.kind === "preset" ? t.title + "（自訂）" : t.name + "（副本）";
-  var name = window.prompt("俾呢張表改個名（存咗就改唔到，想改就複製做新表）：", defName);
-  if (name === null) return;
-  name = name.trim().slice(0, 40);
-  if (!name) { uiToast("要有個名先存得"); return; }
-  // 作者名：預設用留言留低嘅名（會公開顯示，喺上載排名時確認）
-  var author = myName() || "匿名";
-  var nt = { id:"s" + rid(), kind:"saved", oid:null, name:name, unit:t.unit, author:author,
-    created:new Date().toISOString(), note:t.note || "", published:false, stars:0,
-    groups: JSON.parse(JSON.stringify(t.groups)) };
-  if (!upsertSaved(nt)) return;
-  switchTo("s:" + nt.id);
-  // 存＝只存本機（唔會自動公開上載）。想公開就撳「⬆ 上載排名」，有 confirm 提示。
-  announce("已存喺本機，未上載");
-  uiToast("已存喺本機。想公開排名就撳「⬆ 上載排名」");
-}
-function publishSaved(){ var t = currentTable(); if (t && t.kind !== "preset" && !t.oid) publish(t); }
-var publishBusy = false;
-function publish(t){
-  if (publishBusy) return;           // 防雙擊出兩張重複網上表
-  if (t.oid) { uiToast("呢張表已經上載咗"); return; }
-  if (!window.confirm("上載會公開喺網上排名，其他人可以俾星同留言。\n\n確定上載？")) return;
-  publishBusy = true;
-  var items = [];
-  t.groups.forEach(function(g){ g.items.forEach(function(it){ items.push({ n:it.n, c:g.name, v:it.v, ex:it.ex ? 1 : 0 }); }); });
-  return fetch(API + "/tables", { method:"POST", headers:{ "Content-Type":"application/json" },
-    body: JSON.stringify({ name:t.name, unit:t.unit, author:t.author, items:items, deviceId: device() }) })
-  .then(function(r){ return r.json().then(function(j){ return { status:r.status, j:j }; }); })
-  .then(function(res){
-    if (res.status === 200 && res.j && res.j.id) {
-      t.oid = res.j.id; t.published = true;
-      upsertSaved(t); render();
-      announce("已上載到排名");
-      uiToast("已上載，去 🏆 排名 睇下你排第幾");
-    } else if (res.status === 429) {
-      announce("今日上載得 5 張，聽日再嚟過");
-      uiToast("今日上載得 5 張，聽日再嚟過");
-    } else { announce("已存本機；上網未成，遲啲喺我嘅表再上載"); uiToast("已存本機；上網未成，遲啲喺我嘅表再上載"); }
-  })
-  .catch(function(){ uiToast("已存本機；上網未成，遲啲喺我嘅表再上載"); })
-  .then(function(){ publishBusy = false; });
-}
-function copyAsNew(){
-  // 複製做新表 → 開一張「未儲存副本」（草稿）：即刻可以改番數，改完撳「存做新表」先鎖定
-  var t = currentTable(); if (!t || DATA[curId] || t.draft) return;
-  var nt = { id:"s" + rid(), kind:"saved", draft:true, oid:null, name:t.name + "（副本）",
-    unit:t.unit, author:myName() || "匿名", created:new Date().toISOString(),
-    note:"未儲存副本：改完番數，撳「💾 存做新表」改名鎖定。", published:false, stars:0,
-    groups: JSON.parse(JSON.stringify(t.groups)) };
-  if (!upsertSaved(nt)) return;
-  switchTo("s:" + nt.id);
-  // 副本即刻進入編輯模式（stepper 立即可用），改完撳「💾 存做新表」先鎖定
-  editing = true; localStorage.setItem("mjfan.edit", "1");
-  render();
-  uiToast("副本開好，改完番數撳「💾 存做新表」");
-}
-function draftById(sid){
-  var t = getSavedById(sid);
-  return (t && t.draft) ? t : null;
-}
-// P2-4：丟棄未儲存副本／刪除未上載嘅本機表
-function removeSavedId(sid){
-  var l = getSaved().filter(function(x){ return x.id !== sid; });
-  return setSaved(l);
-}
-function discardDraft(){
-  var t = currentTable(); if (!t || !t.draft) return;
-  if (!window.confirm("確定丟棄呢個副本？\n（之後可以重新複製做新表）")) return;
-  if (!removeSavedId(t.id)) return;
-  localStorage.removeItem("mjfan.last");
-  switchTo("mine");
-  uiToast("已丟棄副本");
-}
-function deleteSaved(){
-  var t = currentTable(); if (!t || t.kind !== "saved" || t.oid) return;
-  if (!window.confirm("確定刪走《" + t.name + "》？\n（刪咗救唔返，冇上載過）")) return;
-  if (!removeSavedId(t.id)) return;
-  localStorage.removeItem("mjfan.last");
-  switchTo("mine");
-  uiToast("已刪走張表");
-}
-function isDraftId(cid){ return !!(cid && cid.slice(0,2) === "s:" && draftById(cid.slice(2))); }
-
-// ============ 星投票 ============
-var voteBusy = false;
-function voteNow(){
-  if (voteBusy) return;          // in-flight 防護：連撳唔會送出多個 POST
-  var t = currentTable(); if (!t) return;
-  var oid = oidOf(t);
-  if (!oid) { uiToast("上載到排名先俾得星"); return; }
-  if (votedToday(oid)) { uiToast("今日俾過星喇，聽日再嚟過"); return; }
-  voteBusy = true;
-  uiToast("送星中…");
-  fetch(API + "/table/" + oid + "/star", { method:"POST", headers:{ "Content-Type":"application/json" },
-    body: JSON.stringify({ deviceId: device() }) })
-  .then(function(r){ return r.json().then(function(j){ return { status:r.status, j:j }; }); })
-  .then(function(res){
-    if (res.status === 200) {
-      setVote(oid);
-      if (t.kind === "online") { t.stars = res.j.stars; ocacheSet(oid, t); }
-      else { t.stars = res.j.stars; upsertSaved(t); }
-      render();
-      announce("多謝你嘅星，呢張表現時 " + (t.stars||0) + " 星");
-      uiToast("多謝你嘅星！⭐");
-    } else if (res.status === 429) {
-      setVote(oid); render();
-      announce("今日俾過星喇，聽日再嚟過");
-      uiToast("今日俾過星喇，聽日再嚟過");
-    } else { announce("俾星失敗，遲啲再試"); uiToast("俾星失敗，遲啲再試"); }
-  })
-  .catch(function(){ announce("網絡唔通，俾星唔成，遲啲再試"); uiToast("網絡唔通，遲啲再試"); })
-  .then(function(){ voteBusy = false; });
-}
-
-// ============ 留言 ============
-function toggleCmts(){
-  showCmts = !showCmts;
-  if (showCmts) loadCmts();
-  render();
-  // P1-2：長表（港式台牌 120+ 項）留言區喺頁底，唔 scroll 落去會以為撳壞咗
-  if (showCmts) setTimeout(function(){
-    var el = document.getElementById("cmts");
-    if (!el) return;
-    var smooth = !window.matchMedia || !window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-    el.scrollIntoView({ behavior: smooth ? "smooth" : "auto", block: "start" });
-  }, 30);
-}
-function loadCmts(){
-  var t = currentTable(); var oid = oidOf(t);
-  if (!oid || !showCmts) return;
-  fetch(API + "/table/" + oid).then(function(r){ return r.json(); }).then(function(j){
-    if (!j || !j.items) return;
-    cmtCache = j.comments || [];
-    if (t.kind === "online") { t.stars = j.stars || 0; t.commentsN = cmtCache.length; ocacheSet(oid, t); }
-    else { t.stars = j.stars || t.stars; upsertSaved(t); }
-    if (showCmts) render();
-  }).catch(function(){ cmtCache = []; if (showCmts) render(); });
-}
-function postCmt(){
-  var nameEl = document.getElementById("cmt-name"), textEl = document.getElementById("cmt-text");
-  if (!nameEl || !textEl) return;
-  var name = nameEl.value.trim().slice(0, 20), text = textEl.value.trim().slice(0, 200);
-  nameEl.removeAttribute("aria-invalid"); textEl.removeAttribute("aria-invalid");
-  if (!name) { nameEl.setAttribute("aria-invalid","true"); announce("留言記得留個名"); uiToast("留言記得留個名"); nameEl.focus(); return; }
-  if (!text) { textEl.setAttribute("aria-invalid","true"); announce("打啲留言先"); uiToast("打啲留言先"); return; }
-  var t = currentTable(); var oid = oidOf(t);
-  if (!oid) return;
-  localStorage.setItem("mjfan.name", name);
-  var btn = document.getElementById("cmt-btn");
-  btn.disabled = true;
-  fetch(API + "/table/" + oid + "/comment", { method:"POST", headers:{ "Content-Type":"application/json" },
-    body: JSON.stringify({ name:name, text:text, deviceId: device() }) })
-  .then(function(r){ return r.json(); })
-  .then(function(j){
-    btn.disabled = false;
-    if (j.ok) { cmtCache = j.comments; textEl.value = ""; render(); announce("留言出咗"); uiToast("留言出咗"); }
-    else { announce(j.error || "留言失敗，遲啲再試"); uiToast(j.error || "留言失敗，遲啲再試"); }
-  })
-  .catch(function(){ btn.disabled = false; announce("網絡唔通，留言唔成，遲啲再試"); uiToast("網絡唔通，遲啲再試"); });
-}
-
-// ============ 分享 ============
-function shareText(t){
-  var unit = t.unit || "番";
-  var lines = "🀄 " + (t.kind === "preset" ? t.title : t.name) + " 番數表\n";
-  if (t.kind !== "preset") {
-    lines += "作者：" + (t.author || "匿名");
-    if (t.stars) lines += " · ⭐ " + t.stars;
-    lines += "\n";
-  }
-  if (t.kind === "preset") lines += "（" + tabLabel(t.id) + "）\n";
-  t.groups.forEach(function(g){
-    lines += "\n— " + g.name + " —\n";
-    g.items.forEach(function(it){ lines += it.n + "：" + it.v + unit + "\n"; });
-  });
-  lines += "\n由《麻雀番數表》app 分享";
-  if (t.kind === "online" || t.oid)
-    lines += "\n網址：https://mjfan-web.teddy-spot.workers.dev/?t=" + (t.kind === "online" ? t.id : t.oid);
-  return lines;
-}
-function doShare(){
-  var t = currentTable(); if (!t) return;
-  var text = shareText(t);
-  if (window.Android) { Android.share(text); return; }
-  if (navigator.share) { navigator.share({ title:"麻雀番數表", text:text }).catch(function(){}); return; }
-  copyFallback(text);
-}
-function copyFallback(text){
-  var ta = document.createElement("textarea");
-  ta.value = text; document.body.appendChild(ta); ta.select();
-  try { document.execCommand("copy"); uiToast("已複製，貼俾朋友啦"); } catch(e){}
-  document.body.removeChild(ta);
-}
-
-applyFont();
-render();
+/* ================= Init ================= */
+function renderAll(){
+  document.documentElement.lang=lang==="zh"?"zh-Hant":"en";
+  $("appTitle").textContent=t("title");
+  $("appSub").textContent=t("sub");
+  $("langZh").classList.toggle("on",lang==="zh");
+  $("langEn").classList.toggle("on",lang==="en");
+  applyTheme();renderTabs();renderFan();renderCalc();renderLedger();renderSettings()}
+renderAll();
 </script>
 </body>
 </html>

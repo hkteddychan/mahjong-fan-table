@@ -65,3 +65,11 @@ icongen/                         # icon / store 圖像生成器（Java）
 ## 資料來源
 
 番數以公開常見標準做參考（香港新章：mahjonggame.hk；港式台牌：mahjonglogbook.com 常見枱表＋hoitoi.hk 開枱預設表；台灣 16 張：madestudio.com.tw 對照表；日本：立直麻雀標準役一覽），各地牌例有異，app 內可以自設。
+
+## v2.2 Flagship Upgrade
+
+- `shared/mahjong-engine.js`：單一真源引擎（繁/EN i18n、香港廣東牌＋台灣16張完整番/台資料集、食糊/聽牌判定、計番互斥、派彩與最優找數、SVG 牌面渲染），同步副本喺 `app/src/main/assets/` 同 `web/`，Gradle `syncSharedEngine` 喺 preBuild 自動同步。
+- App：四分頁（番數大全／智能計番器／開枱記帳／規則設定）、Neo-Cantonese Emerald & Ivory 主題（淺/深色）、完全離線 WebView、AndroidBridge（震動/常亮/分享/系統主題/返回鍵）。
+- 後端：`api/worker.js` 新增 `/api/health`、`/api/rules`、多人房間 `/api/room/*`（KV 24 小時 TTL，無綁定自動退回記憶體），舊表格/星投票/留言 API 保留。
+- Web：`web/index.html`、`web/rules.html`、`web/press.html` 宣傳與互動番數表頁。
+- 測試：`node tests/engine.test.js`（引擎單元測試）。

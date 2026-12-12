@@ -3,12 +3,15 @@
 
     <!-- v2：留言／星投票排名需要網絡（只連自己嘅 Cloudflare Worker API） -->
     <uses-permission android:name="android.permission.INTERNET" />
+    <!-- v2.2：按鍵觸感回饋（AndroidBridge.vibrate） -->
+    <uses-permission android:name="android.permission.VIBRATE" />
 
     <application
         android:label="@string/app_name"
         android:icon="@mipmap/ic_launcher"
         android:allowBackup="false"
         android:supportsRtl="true"
+        android:hardwareAccelerated="true"
         android:theme="@android:style/Theme.Material.Light.NoActionBar">
 
         <activity
