@@ -1,133 +1,372 @@
 <!DOCTYPE html>
-<html lang="zh-HK">
+<html lang="zh-Hant">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>麻雀番數表 — 管理後台</title>
+<meta name="robots" content="noindex,nofollow">
+<title>麻雀計番 — 管理後台</title>
 <style>
-  :root{ --bg:#101613; --card:#1b2420; --line:#2e3d36; --gold:#e8c15a; --red:#e06a5a; --green:#3fae7a; --tx:#e9efe9; --tx2:#b3c4ba; }
+  :root{
+    --emerald:#0b6b4a; --emerald-deep:#073b2a; --emerald-soft:#e3efe7;
+    --ivory:#f7f3e8; --paper:#fffdf6; --ink:#14201b; --ink2:#54655c;
+    --gold:#c9a227; --red:#b3402f; --line:#ddd5bf; --radius:14px;
+    --shadow:0 10px 30px rgba(7,59,42,.12);
+  }
   *{box-sizing:border-box;}
-  body{margin:0; background:var(--bg); color:var(--tx); font-family:-apple-system,"Noto Sans TC","Microsoft JhengHei",sans-serif; font-size:15px;}
-  header{padding:18px 16px 8px; text-align:center;}
-  header h1{margin:0; font-size:20px; letter-spacing:2px;}
-  header p{margin:4px 0 0; color:var(--tx2); font-size:12px;}
-  .wrap{max-width:860px; margin:0 auto; padding:8px 12px 40px;}
-  .stats{display:flex; gap:8px; margin:10px 0;}
-  .stats div{flex:1; background:var(--card); border:1px solid var(--line); border-radius:10px; padding:12px; text-align:center;}
-  .stats b{display:block; font-size:22px; color:var(--gold);}
-  .stats span{color:var(--tx2); font-size:12px;}
-  .login{max-width:360px; margin:60px auto; background:var(--card); border:1px solid var(--line); border-radius:14px; padding:24px; text-align:center;}
-  .login input{width:100%; padding:12px; border-radius:10px; border:1px solid var(--line); background:var(--bg); color:var(--tx); font-size:14px; margin:10px 0;}
-  button{border:1px solid var(--line); border-radius:10px; background:var(--card2); color:var(--tx); padding:10px 16px; font-size:14px; cursor:pointer; min-height:40px;}
-  button.primary{background:var(--green); color:#0c1510; border-color:var(--green); font-weight:700;}
-  button.warn{background:transparent; color:var(--red); border-color:var(--red);}
-  .tbl{width:100%; border-collapse:collapse; margin-top:8px;}
-  .tbl td,.tbl th{padding:9px 8px; border-bottom:1px solid var(--line); text-align:left; font-size:13.5px; vertical-align:top;}
-  .tbl th{color:var(--tx2); font-size:12px;}
+  body{margin:0;background:var(--ivory);color:var(--ink);
+    font-family:-apple-system,"Noto Sans TC","PingFang TC","Microsoft JhengHei",sans-serif;font-size:15px;line-height:1.55;}
+  header{background:linear-gradient(135deg,var(--emerald-deep),var(--emerald));color:var(--ivory);
+    padding:26px 16px 20px;text-align:center;}
+  header h1{margin:0;font-size:22px;letter-spacing:3px;}
+  header p{margin:6px 0 0;color:#cfe3d6;font-size:13px;}
+  .wrap{max-width:920px;margin:0 auto;padding:16px 12px 48px;}
+  section{background:var(--paper);border:1px solid var(--line);border-radius:var(--radius);
+    box-shadow:var(--shadow);padding:18px;margin:14px 0;}
+  section h2{margin:0 0 4px;font-size:17px;color:var(--emerald-deep);}
+  section .hint{margin:0 0 12px;color:var(--ink2);font-size:13px;}
+  label{display:block;font-size:13px;font-weight:600;margin:10px 0 4px;}
+  input,select{width:100%;padding:11px 12px;border:1px solid var(--line);border-radius:10px;
+    background:#fff;color:var(--ink);font-size:14px;}
+  .row{display:flex;gap:8px;flex-wrap:wrap;align-items:end;}
+  .row>*{flex:1 1 180px;}
+  .row>button{flex:0 1 auto;}
+  button{border:1px solid var(--emerald);border-radius:10px;background:#fff;color:var(--emerald-deep);
+    padding:10px 16px;font-size:14px;cursor:pointer;min-height:42px;font-weight:600;}
+  button.primary{background:var(--emerald);color:#fff;}
+  button.warn{background:transparent;color:var(--red);border-color:var(--red);}
+  button:disabled{opacity:.5;cursor:wait;}
+  .pill{display:inline-block;padding:3px 12px;border-radius:999px;font-size:12.5px;font-weight:700;
+    background:var(--emerald-soft);color:var(--emerald-deep);border:1px solid var(--emerald);}
+  .pill.bad{background:#f7e3df;color:var(--red);border-color:var(--red);}
+  .stats{display:flex;gap:8px;margin:10px 0;}
+  .stats div{flex:1;background:var(--emerald-soft);border:1px solid var(--line);border-radius:10px;padding:12px;text-align:center;}
+  .stats b{display:block;font-size:22px;color:var(--emerald-deep);}
+  .stats span{color:var(--ink2);font-size:12px;}
+  .login{max-width:380px;margin:10px auto;text-align:center;}
+  .tbl{width:100%;border-collapse:collapse;margin-top:8px;}
+  .tbl td,.tbl th{padding:9px 8px;border-bottom:1px solid var(--line);text-align:left;font-size:13.5px;vertical-align:top;}
+  .tbl th{color:var(--ink2);font-size:12px;}
   .tbl .name{font-weight:700;}
-  .tbl small{color:var(--tx2);}
-  .cmts{background:var(--card); border:1px solid var(--line); border-radius:10px; padding:10px; margin:6px 0 12px;}
-  .cmt{padding:7px 4px; border-bottom:1px dashed var(--line); display:flex; justify-content:space-between; gap:8px;}
+  .tbl small{color:var(--ink2);}
+  .cmts{background:var(--ivory);border:1px solid var(--line);border-radius:10px;padding:10px;margin:6px 0 12px;}
+  .cmt{padding:7px 4px;border-bottom:1px dashed var(--line);display:flex;justify-content:space-between;gap:8px;}
   .cmt:last-child{border-bottom:none;}
-  .cmt .who{color:var(--gold); font-weight:600;}
-  .cmt .when{color:var(--tx2); font-size:11px;}
-  .cmt button{padding:4px 10px; min-height:0; font-size:12px;}
-  .empty{color:var(--tx2); text-align:center; padding:30px 0;}
-  #msg{position:fixed; bottom:16px; left:50%; transform:translateX(-50%); background:var(--card); border:1px solid var(--gold); border-radius:10px; padding:10px 18px; font-size:13px; display:none; z-index:9;}
+  .cmt .who{color:var(--emerald);font-weight:700;}
+  .cmt .when{color:var(--ink2);font-size:11px;}
+  .cmt button{padding:4px 10px;min-height:0;font-size:12px;}
+  .empty{color:var(--ink2);text-align:center;padding:24px 0;}
+  pre{background:var(--emerald-deep);color:#dff0e4;border-radius:10px;padding:14px;overflow:auto;
+    font-size:12.5px;line-height:1.5;max-height:380px;white-space:pre-wrap;word-break:break-word;}
+  .tabs{display:flex;gap:8px;margin:10px 0;}
+  .tabs button.on{background:var(--emerald);color:#fff;}
+  .fan-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px;}
+  .fan{background:var(--ivory);border:1px solid var(--line);border-radius:10px;padding:10px 12px;
+    display:flex;justify-content:space-between;gap:8px;align-items:center;}
+  .fan b{color:var(--gold);font-size:16px;white-space:nowrap;}
+  .announce{background:#fbf3d9;border:1px solid var(--gold);border-radius:10px;padding:10px 14px;font-size:13.5px;}
+  #msg{position:fixed;bottom:16px;left:50%;transform:translateX(-50%);background:var(--emerald-deep);
+    color:var(--ivory);border:1px solid var(--gold);border-radius:10px;padding:10px 18px;font-size:13px;display:none;z-index:9;}
   .refresh{float:right;}
-  :focus-visible{outline:2px solid var(--gold); outline-offset:2px;}
+  :focus-visible{outline:2px solid var(--gold);outline-offset:2px;}
 </style>
 </head>
 <body>
 <header>
-  <h1>麻雀番數表 · 管理後台</h1>
-  <p>只限管理員。操作會即時生效，刪咗救唔返。</p>
+  <h1>麻雀計番 · 管理後台</h1>
+  <p>服務健康、規則預設、房間檢查與表格管理，一頁搞掂。只限管理員，刪除操作即時生效。</p>
 </header>
 <div class="wrap" id="app">
-  <div class="login" id="login">
-    <div>🔐 輸入管理員 token</div>
-    <input id="tok" type="password" placeholder="Admin token">
-    <button class="primary" onclick="login()">登入</button>
-    <p class="empty" style="padding:8px 0" id="loginmsg"></p>
-  </div>
-  <div id="panel" style="display:none">
-    <button class="refresh" onclick="load()">↺ 更新</button>
-    <div class="stats" id="stats"></div>
-    <div id="tables"></div>
-  </div>
+
+  <section aria-labelledby="h-conn">
+    <h2 id="h-conn">連線設定</h2>
+    <p class="hint">API 位址留空即用同網域（相對路徑）；如 API 部署在其他網域，請填完整位址。</p>
+    <div class="row">
+      <div>
+        <label for="base">API 位址</label>
+        <input id="base" type="url" placeholder="留空＝同網域，例：https://api.example.com" autocomplete="off">
+      </div>
+      <button class="primary" id="btn-health" type="button">儲存並檢查健康</button>
+    </div>
+    <p style="margin:12px 0 0">狀態：<span class="pill" id="health-pill">未檢查</span>
+      <span id="health-detail" style="color:var(--ink2);font-size:13px"></span></p>
+  </section>
+
+  <section aria-labelledby="h-rules">
+    <h2 id="h-rules">規則預設預覽</h2>
+    <p class="hint">即時讀取 <code>/api/rules</code>，確認線上香港番／台灣台預設與公告。</p>
+    <button id="btn-rules" type="button">載入規則預設</button>
+    <div id="rules-out" style="margin-top:12px"></div>
+  </section>
+
+  <section aria-labelledby="h-room">
+    <h2 id="h-room">房間工具</h2>
+    <p class="hint">以六位數字房間碼（例：123-456）檢查房間狀態，或建立測試房間驗證同步服務。</p>
+    <div class="row">
+      <div>
+        <label for="room-code">房間碼</label>
+        <input id="room-code" inputmode="numeric" placeholder="例：123-456" autocomplete="off">
+      </div>
+      <button id="btn-inspect" type="button">檢查房間</button>
+    </div>
+    <div class="row" style="margin-top:6px">
+      <div>
+        <label for="room-host">測試房主名稱</label>
+        <input id="room-host" placeholder="管理員測試" autocomplete="off">
+      </div>
+      <div>
+        <label for="room-rules">規則</label>
+        <select id="room-rules">
+          <option value="hk">香港麻雀（番）</option>
+          <option value="tw">台灣麻將（台）</option>
+        </select>
+      </div>
+      <button class="primary" id="btn-create" type="button">建立測試房間</button>
+    </div>
+    <div id="room-out" style="margin-top:12px"></div>
+  </section>
+
+  <section aria-labelledby="h-admin">
+    <h2 id="h-admin">表格與留言管理</h2>
+    <p class="hint">需要管理員 token；操作會即時生效，刪咗救唔返。</p>
+    <div class="login" id="login">
+      <label for="tok">管理員 token</label>
+      <input id="tok" type="password" placeholder="Admin token" autocomplete="current-password">
+      <p><button class="primary" id="btn-login" type="button">登入</button></p>
+      <p class="empty" style="padding:4px 0" id="loginmsg"></p>
+    </div>
+    <div id="panel" style="display:none">
+      <button class="refresh" id="btn-refresh" type="button">↺ 更新</button>
+      <div class="stats" id="stats"></div>
+      <div id="tables"></div>
+    </div>
+  </section>
 </div>
-<div id="msg"></div>
+<div id="msg" role="status"></div>
+
 <script>
-var API = "https://mjfan-api.teddy-spot.workers.dev";
-function tok(){ return localStorage.getItem("mjfan.admin.token") || ""; }
-function esc(s){ return String(s==null?"":s).replace(/[&<>"']/g, function(c){ return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]; }); }
-function msg(m){ var el=document.getElementById("msg"); el.textContent=m; el.style.display="block"; clearTimeout(el._t); el._t=setTimeout(function(){ el.style.display="none"; },2500); }
-function api(path, opts, cb){
+"use strict";
+function $(id){ return document.getElementById(id); }
+function esc(s){ return String(s==null?"":s).replace(/[&<>"']/g, function(c){
+  return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]; }); }
+function msg(m){ var el=$("msg"); el.textContent=m; el.style.display="block";
+  clearTimeout(el._t); el._t=setTimeout(function(){ el.style.display="none"; },2600); }
+
+/* ---- API 位址：預設相對路徑（同網域），可自訂並記住 ---- */
+function base(){ return ($("base").value || "").trim().replace(/\/+$/,""); }
+$("base").value = localStorage.getItem("mjfan.admin.base") || "";
+function saveBase(){ localStorage.setItem("mjfan.admin.base", base()); }
+
+function fetchJson(path, opts){
   opts = opts || {};
-  opts.headers = Object.assign({ "X-Admin-Token": tok() }, opts.headers||{});
-  fetch(API + path, opts).then(function(r){
-    if (r.status === 401) { logout("Token 失效，請重新登入"); return null; }
-    return r.json().then(function(j){ cb(j); });
+  opts.headers = Object.assign({ "Content-Type":"application/json" }, opts.headers || {});
+  return fetch(base() + path, opts).then(function(r){
+    return r.json().catch(function(){ return null; }).then(function(j){
+      return { status:r.status, ok:r.ok, body:j };
+    });
+  });
+}
+
+/* ---- 健康檢查 /api/health ---- */
+function checkHealth(){
+  saveBase();
+  var pill = $("health-pill"), detail = $("health-detail");
+  pill.textContent = "檢查中…"; pill.className = "pill"; detail.textContent = "";
+  return fetchJson("/api/health").then(function(res){
+    var j = res.body || {};
+    if (res.ok && j.status === "ok") {
+      pill.textContent = "正常運作";
+      detail.textContent = "儲存：" + (j.storage === "kv" ? "KV" : "記憶體（未綁 KV）") +
+        " · 版本 " + (j.version || "—") + (j.time ? " · " + j.time.replace("T"," ").slice(0,19) : "");
+    } else {
+      pill.textContent = "異常"; pill.className = "pill bad";
+      detail.textContent = "HTTP " + res.status + (j.error ? "：" + j.error : "");
+    }
+  }).catch(function(){
+    pill.textContent = "連唔到"; pill.className = "pill bad";
+    detail.textContent = "請檢查 API 位址與網絡。";
+  });
+}
+$("btn-health").addEventListener("click", checkHealth);
+
+/* ---- 規則預設 /api/rules ---- */
+var rulesCache = null, rulesTab = "hk";
+function renderRules(){
+  var out = $("rules-out");
+  if (!rulesCache) { out.innerHTML = ""; return; }
+  var presets = rulesCache.presets || {};
+  var p = presets[rulesTab] || {};
+  var items = Array.isArray(p.items) ? p.items : [];
+  var h = "";
+  if (rulesCache.announcement) h += '<div class="announce">📣 ' + esc(rulesCache.announcement) + "</div>";
+  h += '<div class="tabs" role="tablist">' +
+    '<button type="button" data-tab="hk" class="' + (rulesTab==="hk"?"on":"") + '">香港（番）</button>' +
+    '<button type="button" data-tab="tw" class="' + (rulesTab==="tw"?"on":"") + '">台灣（台）</button></div>';
+  h += "<p style='margin:4px 0 10px'><strong>" + esc(p.name || rulesTab) + "</strong>" +
+    (p.minFan ? " · " + p.minFan + (p.unit||"番") + "起糊" : "") +
+    (p.cap ? " · " + p.cap + (p.unit||"番") + "爆棚" : "") +
+    (p.note ? "<br><span style='color:var(--ink2);font-size:13px'>" + esc(p.note) + "</span>" : "") + "</p>";
+  h += '<div class="fan-grid">' + items.map(function(it){
+    return '<div class="fan"><span>' + esc(it.name) + "</span><b>" + esc(it.fan) + esc(p.unit||"番") + "</b></div>";
+  }).join("") + "</div>";
+  out.innerHTML = h;
+  Array.prototype.forEach.call(out.querySelectorAll("[data-tab]"), function(btn){
+    btn.addEventListener("click", function(){ rulesTab = btn.getAttribute("data-tab"); renderRules(); });
+  });
+}
+$("btn-rules").addEventListener("click", function(){
+  saveBase();
+  $("rules-out").innerHTML = '<div class="empty">載入中…</div>';
+  fetchJson("/api/rules").then(function(res){
+    if (res.ok && res.body && res.body.presets) { rulesCache = res.body; renderRules(); }
+    else $("rules-out").innerHTML = '<div class="empty">載入失敗（HTTP ' + res.status + "）" +
+      (res.body && res.body.error ? "：" + esc(res.body.error) : "") + "</div>";
+  }).catch(function(){ $("rules-out").innerHTML = '<div class="empty">網絡唔通，請檢查 API 位址。</div>'; });
+});
+
+/* ---- 房間工具 ---- */
+function showRoom(res, title){
+  var out = $("room-out"), j = res.body || {};
+  if (!res.ok) {
+    out.innerHTML = '<div class="empty">' + esc(title) + "失敗（HTTP " + res.status + "）" +
+      (j.error ? "：" + esc(j.error) : "") + "</div>";
+    return;
+  }
+  var room = j.room || {};
+  var players = Array.isArray(room.players) ? room.players : [];
+  var h = "<p style='margin:0 0 8px'><strong>" + esc(title) + "</strong> · 房間碼 " +
+    '<span class="pill">' + esc(j.code || room.code || "") + "</span> · 規則 " +
+    esc(room.rules === "tw" ? "台灣（台）" : "香港（番）") + " · 版本 " + esc(room.version) +
+    " · 玩家 " + players.length + "/4 · 歷史 " +
+    (Array.isArray(room.history) ? room.history.length : 0) + " 局</p>";
+  if (players.length) h += '<div class="fan-grid">' + players.map(function(pl){
+    return '<div class="fan"><span>' + esc(pl.name) + (pl.host ? "（房主）" : "") +
+      "</span><b>座位 " + esc(pl.seat) + "</b></div>";
+  }).join("") + "</div>";
+  h += "<pre>" + esc(JSON.stringify(j, null, 2)) + "</pre>";
+  out.innerHTML = h;
+}
+$("btn-inspect").addEventListener("click", function(){
+  saveBase();
+  var code = $("room-code").value.trim();
+  if (!code) { msg("請輸入房間碼"); return; }
+  $("room-out").innerHTML = '<div class="empty">查詢中…</div>';
+  fetchJson("/api/room/" + encodeURIComponent(code))
+    .then(function(res){ showRoom(res, "房間檢查"); })
+    .catch(function(){ $("room-out").innerHTML = '<div class="empty">網絡唔通，請檢查 API 位址。</div>'; });
+});
+$("btn-create").addEventListener("click", function(){
+  saveBase();
+  $("room-out").innerHTML = '<div class="empty">建立中…</div>';
+  fetchJson("/api/room/create", { method:"POST", body: JSON.stringify({
+      name: $("room-host").value.trim() || "管理員測試",
+      rules: $("room-rules").value
+    })})
+    .then(function(res){
+      showRoom(res, "測試房間已建立");
+      if (res.ok && res.body && res.body.code) $("room-code").value = res.body.code;
+    })
+    .catch(function(){ $("room-out").innerHTML = '<div class="empty">網絡唔通，請檢查 API 位址。</div>'; });
+});
+
+/* ---- 表格與留言管理（原有功能，token 認證） ---- */
+function tok(){ return localStorage.getItem("mjfan.admin.token") || ""; }
+function adminApi(path, opts, cb){
+  opts = opts || {};
+  opts.headers = Object.assign({ "X-Admin-Token": tok() }, opts.headers || {});
+  fetchJson(path, opts).then(function(res){
+    if (res.status === 401) { logout("Token 失效，請重新登入"); return; }
+    cb(res.body);
   }).catch(function(){ msg("網絡唔通，遲啲再試"); });
 }
 function login(){
-  var t = document.getElementById("tok").value.trim();
-  if (!t) { document.getElementById("loginmsg").textContent = "要入 token"; return; }
+  saveBase();
+  var t = $("tok").value.trim();
+  if (!t) { $("loginmsg").textContent = "要入 token"; return; }
   localStorage.setItem("mjfan.admin.token", t);
-  api("/admin/stats", {}, function(j){
-    if (j && j.tables !== undefined) { document.getElementById("login").style.display="none"; document.getElementById("panel").style.display=""; load(); }
-    else { localStorage.removeItem("mjfan.admin.token"); document.getElementById("loginmsg").textContent = "Token 唔啱，再試過"; }
+  adminApi("/admin/stats", {}, function(j){
+    if (j && j.tables !== undefined) {
+      $("login").style.display = "none"; $("panel").style.display = ""; load();
+    } else {
+      localStorage.removeItem("mjfan.admin.token");
+      $("loginmsg").textContent = "Token 唔啱，再試過";
+    }
   });
 }
 function logout(m){
   localStorage.removeItem("mjfan.admin.token");
-  document.getElementById("panel").style.display="none";
-  document.getElementById("login").style.display="";
-  if (m) document.getElementById("loginmsg").textContent = m;
+  $("panel").style.display = "none";
+  $("login").style.display = "";
+  if (m) $("loginmsg").textContent = m;
 }
 function when(iso){ return iso ? iso.slice(0,16).replace("T"," ") : ""; }
 function load(){
-  api("/admin/stats", {}, function(j){
-    document.getElementById("stats").innerHTML =
-      "<div><b>"+(j.tables||0)+"</b><span>表格</span></div>" +
-      "<div><b>"+(j.stars||0)+"</b><span>星</span></div>" +
-      "<div><b>"+(j.comments||0)+"</b><span>留言</span></div>";
+  adminApi("/admin/stats", {}, function(j){
+    if (!j) return;
+    $("stats").innerHTML =
+      "<div><b>" + (j.tables||0) + "</b><span>表格</span></div>" +
+      "<div><b>" + (j.stars||0) + "</b><span>星</span></div>" +
+      "<div><b>" + (j.comments||0) + "</b><span>留言</span></div>";
   });
-  api("/admin/tables", {}, function(j){
-    var list = j.tables || [];
-    if (!list.length) { document.getElementById("tables").innerHTML = '<div class="empty">仲未有表格</div>'; return; }
+  adminApi("/admin/tables", {}, function(j){
+    var list = (j && j.tables) || [];
+    if (!list.length) { $("tables").innerHTML = '<div class="empty">仲未有表格</div>'; return; }
     var h = '<table class="tbl"><tr><th>表格</th><th>⭐</th><th>💬</th><th>建立</th><th></th></tr>';
     list.forEach(function(t){
-      h += '<tr><td class="name">'+esc(t.name)+'<br><small>'+esc(t.author||"匿名")+' · '+esc(t.id)+'</small></td>' +
-        '<td>'+(t.stars||0)+'</td><td>'+((t.comments||[]).length)+'</td>' +
-        '<td><small>'+when(t.created)+'</small></td>' +
-        '<td><button class="warn" onclick="delTable(\''+t.id+'\',\''+esc(t.name).replace(/'/g,"\\'")+'\')">刪表</button></td></tr>';
+      h += '<tr><td class="name">' + esc(t.name) + "<br><small>" + esc(t.author||"匿名") +
+        " · " + esc(t.id) + "</small></td>" +
+        "<td>" + (t.stars||0) + "</td><td>" + ((t.comments||[]).length) + "</td>" +
+        "<td><small>" + when(t.created) + "</small></td>" +
+        '<td><button class="warn" data-del-table="' + esc(t.id) + '" data-name="' + esc(t.name) + '">刪表</button></td></tr>';
       if ((t.comments||[]).length) {
         h += '<tr><td colspan="5"><div class="cmts">';
         t.comments.forEach(function(c){
-          h += '<div class="cmt"><div><span class="who">'+esc(c.n)+'</span> '+esc(c.t)+
-            '<br><span class="when">'+when(c.ts)+'</span></div>' +
-            '<button class="warn" onclick="delCmt(\''+t.id+'\',\''+esc(c.ts)+'\')">刪</button></div>';
+          h += '<div class="cmt"><div><span class="who">' + esc(c.n) + "</span> " + esc(c.t) +
+            '<br><span class="when">' + when(c.ts) + "</span></div>" +
+            '<button class="warn" data-del-cmt="' + esc(t.id) + '" data-ts="' + esc(c.ts) + '">刪</button></div>';
         });
-        h += '</div></td></tr>';
+        h += "</div></td></tr>";
       }
     });
-    document.getElementById("tables").innerHTML = h + '</table>';
+    $("tables").innerHTML = h + "</table>";
+    Array.prototype.forEach.call($("tables").querySelectorAll("[data-del-table]"), function(btn){
+      btn.addEventListener("click", function(){
+        delTable(btn.getAttribute("data-del-table"), btn.getAttribute("data-name"));
+      });
+    });
+    Array.prototype.forEach.call($("tables").querySelectorAll("[data-del-cmt]"), function(btn){
+      btn.addEventListener("click", function(){
+        delCmt(btn.getAttribute("data-del-cmt"), btn.getAttribute("data-ts"));
+      });
+    });
   });
 }
 function delTable(id, name){
-  if (!window.confirm("確定刪走《"+name+"》？連埋全部星同留言，刪咗救唔返。")) return;
-  api("/admin/table/"+id, { method:"DELETE" }, function(j){ if (j && j.ok) { msg("已刪《"+name+"》"); load(); } });
+  if (!window.confirm("確定刪走《" + name + "》？連埋全部星同留言，刪咗救唔返。")) return;
+  adminApi("/admin/table/" + id, { method:"DELETE" }, function(j){
+    if (j && j.ok) { msg("已刪《" + name + "》"); load(); }
+  });
 }
 function delCmt(id, ts){
   if (!window.confirm("確定刪走呢則留言？")) return;
-  api("/admin/table/"+id+"/comment?ts="+encodeURIComponent(ts), { method:"DELETE" }, function(j){ if (j && j.ok) { msg("已刪留言"); load(); } });
+  adminApi("/admin/table/" + id + "/comment?ts=" + encodeURIComponent(ts),
+    { method:"DELETE" }, function(j){
+      if (j && j.ok) { msg("已刪留言"); load(); }
+    });
 }
-// 自動登入
-if (tok()) api("/admin/stats", {}, function(j){
-  if (j && j.tables !== undefined) { document.getElementById("login").style.display="none"; document.getElementById("panel").style.display=""; load(); }
+$("btn-login").addEventListener("click", login);
+$("btn-refresh").addEventListener("click", load);
+$("tok").addEventListener("keydown", function(e){ if (e.key === "Enter") login(); });
+$("room-code").addEventListener("keydown", function(e){
+  if (e.key === "Enter") $("btn-inspect").click();
 });
-document.getElementById("tok").addEventListener("keydown", function(e){ if (e.key === "Enter") login(); });
+
+/* 開頁自動檢查健康；有 token 就自動登入 */
+checkHealth();
+if (tok()) adminApi("/admin/stats", {}, function(j){
+  if (j && j.tables !== undefined) {
+    $("login").style.display = "none"; $("panel").style.display = ""; load();
+  }
+});
 </script>
 </body>
 </html>

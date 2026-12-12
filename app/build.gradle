@@ -10,8 +10,8 @@ android {
         applicationId "com.teddysir.mahjongfan"
         minSdk 24
         targetSdk 34
-        versionCode 10
-        versionName "2.1.0"
+        versionCode 11
+        versionName "2.2.0"
     }
 
     signingConfigs {
@@ -39,4 +39,24 @@ android {
 
 dependencies {
     implementation 'androidx.webkit:webkit:1.11.0'
+}
+
+// v2.2：shared/mahjong-engine.js 係唯一引擎來源；preBuild 前同步去
+// Android assets 同 web/ portal，兩邊永遠同一份，唔會寫兩套邏輯。
+// shared 檔未就緒時跳過（onlyIf），唔阻礙其餘建置。
+tasks.register('syncSharedEngine', Copy) {
+    def engine = file('../shared/mahjong-engine.js')
+    onlyIf { engine.exists() }
+    from engine
+    into 'src/main/assets'
+    doLast {
+        copy {
+            from engine
+            into '../web'
+        }
+    }
+}
+
+tasks.named('preBuild') {
+    dependsOn 'syncSharedEngine'
 }

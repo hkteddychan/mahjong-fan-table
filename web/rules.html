@@ -1,0 +1,392 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>番數表 — 香港番／台灣台搜尋與即時計算｜麻雀計番</title>
+<meta name="description" content="搜尋香港麻雀番種與台灣麻將台數，勾選即計總番，附三六九、二五雞派彩換算表。">
+<meta property="og:type" content="website">
+<meta property="og:title" content="番數表 — 香港番／台灣台｜麻雀計番">
+<meta property="og:description" content="搜尋番種、勾選即計、派彩換算，一頁搞掂。">
+<meta property="og:image" content="../store/feature-graphic.png">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="theme-color" content="#073b2a">
+<link rel="icon" href="../store/icon-512.png">
+<style>
+  :root{
+    --emerald:#0b6b4a; --emerald-deep:#073b2a; --emerald-soft:#e3efe7;
+    --ivory:#f7f3e8; --paper:#fffdf6; --ink:#14201b; --ink2:#54655c;
+    --gold:#c9a227; --red:#b3402f; --line:#ddd5bf; --radius:16px;
+    --shadow:0 14px 36px rgba(7,59,42,.14);
+  }
+  *{box-sizing:border-box;}
+  body{margin:0;background:var(--ivory);color:var(--ink);line-height:1.6;
+    font-family:-apple-system,"Noto Sans TC","PingFang TC","Microsoft JhengHei",sans-serif;}
+  a{color:var(--emerald-deep);}
+  .topbar{position:sticky;top:0;z-index:20;background:rgba(247,243,232,.94);backdrop-filter:blur(8px);
+    border-bottom:1px solid var(--line);}
+  .topbar-in{max-width:1080px;margin:0 auto;padding:10px 16px;display:flex;align-items:center;gap:14px;}
+  .brand{font-weight:800;letter-spacing:2px;color:var(--emerald-deep);text-decoration:none;font-size:17px;}
+  .brand .dot{color:var(--gold);}
+  nav{margin-left:auto;display:flex;gap:4px;flex-wrap:wrap;}
+  nav a{padding:8px 12px;border-radius:999px;text-decoration:none;font-weight:600;font-size:14px;}
+  nav a:hover,nav a[aria-current]{background:var(--emerald-soft);}
+  .hero{background:linear-gradient(150deg,var(--emerald-deep),var(--emerald));color:var(--ivory);}
+  .hero-in{max-width:1080px;margin:0 auto;padding:44px 16px 40px;}
+  .hero h1{margin:0 0 10px;font-size:clamp(28px,4.6vw,42px);letter-spacing:1px;}
+  .hero p{margin:0;color:#d8eadd;max-width:42em;}
+  .tile-strip{display:flex;gap:6px;margin-top:22px;flex-wrap:wrap;}
+  .tile{width:38px;height:52px;background:var(--paper);border:1px solid var(--line);border-bottom:4px solid #cfc4a4;
+    border-radius:7px;display:flex;align-items:center;justify-content:center;font-size:20px;font-weight:800;
+    color:var(--emerald-deep);}
+  .tile.red{color:var(--red);} .tile.gold{color:var(--gold);}
+  .tile svg{width:100%;height:100%;}
+  .layout{max-width:1080px;margin:0 auto;padding:28px 16px 8px;display:grid;
+    grid-template-columns:1fr 320px;gap:22px;align-items:start;}
+  .controls{display:flex;gap:10px;flex-wrap:wrap;margin-bottom:16px;}
+  .tabs{display:flex;gap:8px;}
+  .tabs button{border:1px solid var(--emerald);background:#fff;color:var(--emerald-deep);border-radius:999px;
+    padding:10px 20px;font-weight:800;cursor:pointer;font-size:15px;}
+  .tabs button.on{background:var(--emerald);color:#fff;}
+  .search{flex:1 1 220px;}
+  .search input{width:100%;padding:12px 16px;border:1px solid var(--line);border-radius:999px;
+    background:#fff;color:var(--ink);font-size:15px;}
+  .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:12px;}
+  .fan-card{background:var(--paper);border:1px solid var(--line);border-radius:var(--radius);
+    padding:16px;box-shadow:var(--shadow);display:flex;flex-direction:column;gap:6px;}
+  .fan-card.checked{border-color:var(--emerald);background:var(--emerald-soft);}
+  .fan-card h3{margin:0;font-size:16.5px;color:var(--emerald-deep);display:flex;justify-content:space-between;gap:8px;}
+  .fan-card h3 b{color:var(--gold);white-space:nowrap;}
+  .fan-card .en{color:var(--ink2);font-size:12px;letter-spacing:.4px;}
+  .fan-card p{margin:0;color:var(--ink2);font-size:13.5px;flex:1;}
+  .fan-card label{display:flex;align-items:center;gap:8px;font-weight:700;font-size:14px;cursor:pointer;
+    padding-top:6px;border-top:1px dashed var(--line);}
+  .fan-card input[type=checkbox]{width:20px;height:20px;accent-color:var(--emerald);}
+  .empty{color:var(--ink2);text-align:center;padding:40px 0;grid-column:1/-1;}
+  /* 黏性迷你計算機 */
+  .calc{position:sticky;top:72px;background:var(--emerald-deep);color:var(--ivory);
+    border-radius:var(--radius);padding:22px;box-shadow:var(--shadow);}
+  .calc h2{margin:0 0 4px;font-size:18px;letter-spacing:1px;}
+  .calc .total{font-size:46px;font-weight:800;line-height:1.1;color:var(--gold);}
+  .calc .total small{font-size:18px;color:var(--ivory);}
+  .calc ul{margin:12px 0;padding:0;list-style:none;display:grid;gap:6px;font-size:14px;}
+  .calc ul li{display:flex;justify-content:space-between;gap:8px;border-bottom:1px dashed rgba(247,243,232,.25);padding-bottom:5px;}
+  .calc .none{color:#b9d6c4;font-size:14px;}
+  .calc .payout{background:rgba(247,243,232,.1);border-radius:10px;padding:12px 14px;font-size:14px;margin-top:12px;}
+  .calc button{width:100%;margin-top:14px;padding:12px;border-radius:999px;border:2px solid var(--gold);
+    background:transparent;color:var(--gold);font-weight:800;cursor:pointer;font-size:15px;}
+  .calc button:hover{background:var(--gold);color:#2a2003;}
+  section.block{max-width:1080px;margin:0 auto;padding:44px 16px 8px;}
+  section.block h2{margin:0 0 8px;font-size:26px;color:var(--emerald-deep);}
+  section.block .sub{margin:0 0 20px;color:var(--ink2);max-width:46em;}
+  .table-wrap{overflow-x:auto;background:var(--paper);border:1px solid var(--line);
+    border-radius:var(--radius);box-shadow:var(--shadow);}
+  table{width:100%;border-collapse:collapse;min-width:560px;}
+  th,td{padding:12px 16px;text-align:left;border-bottom:1px solid var(--line);font-size:15px;}
+  th{background:var(--emerald-soft);color:var(--emerald-deep);font-size:13.5px;}
+  td b{color:var(--gold);}
+  tr:last-child td{border-bottom:none;}
+  footer{margin-top:64px;background:var(--emerald-deep);color:#cfe3d6;}
+  .foot-in{max-width:1080px;margin:0 auto;padding:30px 16px;display:flex;gap:16px;flex-wrap:wrap;align-items:center;}
+  footer a{color:var(--ivory);}
+  :focus-visible{outline:3px solid var(--gold);outline-offset:2px;}
+  @media (max-width:860px){
+    .layout{grid-template-columns:1fr;}
+    .calc{position:sticky;top:auto;bottom:12px;order:2;}
+  }
+</style>
+</head>
+<body>
+<div class="topbar"><div class="topbar-in">
+  <a class="brand" href="index.html">麻雀計番<span class="dot">．</span></a>
+  <nav aria-label="主導航">
+    <a href="index.html">首頁</a>
+    <a href="rules.html" aria-current="page">番數表</a>
+    <a href="press.html">傳媒</a>
+  </nav>
+</div></div>
+
+<header class="hero"><div class="hero-in">
+  <h1>番數表 · 勾選即計</h1>
+  <p>香港新章三番起糊、十番爆棚；台灣十六張逐台相加。搜尋番種、勾入計算機，總番同派彩即刻出，唔使再拗。</p>
+  <div class="tile-strip" id="tile-strip" aria-hidden="true"></div>
+</div></header>
+
+<main>
+<div class="layout">
+  <div>
+    <div class="controls">
+      <div class="tabs" role="tablist" aria-label="規則選擇">
+        <button type="button" id="tab-hk" class="on" role="tab" aria-selected="true">香港（番）</button>
+        <button type="button" id="tab-tw" role="tab" aria-selected="false">台灣（台）</button>
+      </div>
+      <div class="search">
+        <input id="search" type="search" placeholder="搜尋番種，例：清一色、門清、十三幺" aria-label="搜尋番種">
+      </div>
+    </div>
+    <div class="grid" id="grid"></div>
+  </div>
+
+  <aside class="calc" aria-labelledby="calc-h">
+    <h2 id="calc-h">迷你計算機</h2>
+    <div class="total"><span id="calc-total">0</span> <small id="calc-unit">番</small></div>
+    <div id="calc-list"><p class="none">勾選左邊番種，呢度即刻幫你加總。</p></div>
+    <div class="payout" id="calc-payout">派彩換算會喺揀咗番種之後顯示。</div>
+    <button type="button" id="calc-clear">清除全部</button>
+  </aside>
+</div>
+
+<section class="block" aria-labelledby="h-payout">
+  <h2 id="h-payout">三六九／二五雞派彩表</h2>
+  <p class="sub">下表為每份派彩金額，由共用引擎即時計算。三番起糊、十番爆棚係大部分香港枱嘅規矩；
+    出銃、自摸點分帳各枱唔同，開枱前講定，以你張枱規矩為準。</p>
+  <div class="table-wrap"><table id="payout-table">
+    <thead><tr><th>番數</th><th>三六九（每份）</th><th>二五雞（每份）</th><th>備註</th></tr></thead>
+    <tbody></tbody>
+  </table></div>
+</section>
+</main>
+
+<footer><div class="foot-in">
+  <strong>麻雀計番</strong>
+  <a href="index.html">首頁</a>
+  <a href="press.html">傳媒資料</a>
+  <span style="margin-left:auto">開枱前講定規矩，食糊自然開心。</span>
+</div></footer>
+
+<script src="mahjong-engine.js"></script>
+<script>
+"use strict";
+function esc(s){ return String(s==null?"":s).replace(/[&<>"']/g, function(c){
+  return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]; }); }
+function engine(){
+  return window.MahjongEngine || window.MahjongFanEngine || window.MJEngine || window;
+}
+
+/* 牌面條：優先共用引擎 SVG，否則文字牌面 */
+function tileHTML(code, label, cls){
+  try {
+    var t = engine().MahjongTiles || window.MahjongTiles;
+    if (t && typeof t.renderSVG === "function") {
+      var svg = t.renderSVG(code);
+      if (typeof svg === "string" && svg.indexOf("<svg") !== -1)
+        return '<div class="tile">' + svg + "</div>";
+    }
+  } catch (e) { /* 退回文字牌面 */ }
+  return '<div class="tile ' + (cls || "") + '">' + label + "</div>";
+}
+document.getElementById("tile-strip").innerHTML =
+  [["1z","東",""],["2z","南",""],["3z","西",""],["4z","北",""],["5z","中","red"],["6z","發",""],["7z","白","gold"],
+   ["1m","一萬",""],["9m","九萬",""],["1p","一筒",""],["9s","九索",""]]
+  .map(function(t){ return tileHTML(t[0], t[1], t[2]); }).join("");
+
+/* 資料正規化：兼容引擎多種形狀（物件陣列／tuple／分組／對照表） */
+function normItems(raw){
+  var out = [], seen = {};
+  function push(name, fan, en, desc, id){
+    if (name && typeof name === "object") { en = en || name.en; name = name.zh || name.en; }
+    if (desc && typeof desc === "object") desc = desc.zh || desc.en;
+    fan = Number(fan);
+    if (!name || !isFinite(fan) || seen[name]) return;
+    seen[name] = 1;
+    out.push({ id:id || null, name:String(name), fan:fan, en:en||"", desc:desc||"" });
+  }
+  function walk(v){
+    if (!v) return;
+    if (Array.isArray(v)) {
+      if (v.length && typeof v[0] === "string" && v.length <= 5 &&
+          (typeof v[1] === "number" || typeof v[3] === "number")) {
+        if (v.length === 2) push(v[0], v[1]);
+        else push(v[0], v[3], v[1], v[2]);
+      } else v.forEach(walk);
+    } else if (typeof v === "object") {
+      if (v.name || v.n) {
+        push(v.name || v.n,
+             v.fan != null ? v.fan : (v.tai != null ? v.tai : (v.value != null ? v.value : v.v)),
+             v.en || v.english || (v.name && v.name.en) || "",
+             v.desc || v.description || v.d || "", v.id || null);
+      } else if (v.items) walk(v.items);
+      else if (v.groups) walk(v.groups);
+      else Object.keys(v).forEach(function(k){
+        if (typeof v[k] === "number") push(k, v[k]); else walk(v[k]);
+      });
+    }
+  }
+  walk(raw);
+  return out;
+}
+
+var FALLBACK = {
+  hk: [
+    ["平糊","Ping Wu","四組順子＋將眼",1],["門前清","Concealed Hand","冇上碰槓而食糊",1],
+    ["自摸","Self-Drawn","自己摸到食糊牌",1],["三元牌刻子","Dragon Pung","中／發／白刻或槓，每組",1],
+    ["門風刻","Seat Wind","自己門風嘅刻或槓",1],["圈風刻","Prevailing Wind","當圈風嘅刻或槓",1],
+    ["無花","No Flowers","冇任何花牌",1],["正花","Seat Flower","啱自己個位嘅花，每隻",1],
+    ["搶槓","Robbing a Kong","搶人加槓嗰隻食糊",1],["海底撈月","Last Tile","食最後一隻牌",1],
+    ["槓上開花","Win on Kong","開槓補牌自摸",2],["一台花","Full Flower Set","集齊梅蘭菊竹或春夏秋冬",2],
+    ["對對糊","All Pungs","四組全部刻或槓",3],["混一色","Half Flush","一門數牌＋字牌",3],
+    ["花糊","Flower Hand","集齊七隻花即刻食糊",3],["花幺九","Mixed Terminals","幺九＋字牌嘅對對糊",4],
+    ["小三元","Small Three Dragons","兩組三元刻＋三元做眼",5],["小四喜","Small Four Winds","三組風刻＋風做眼",6],
+    ["清一色","Full Flush","只得一門數牌",7],["大三元","Great Three Dragons","中發白三組刻",8],
+    ["坎坎糊","All Concealed Pungs","門清對對糊",8],["字一色","All Honours","全部字牌（例牌）",10],
+    ["清幺九","Pure Terminals","只有幺九嘅對對糊（例牌）",10],["九蓮寶燈","Nine Gates","門清九蓮寶燈（例牌）",10],
+    ["大四喜","Great Four Winds","東南西北四組刻（例牌）",13],["十三幺","Thirteen Orphans","幺九＋字牌各一＋將眼（例牌）",13],
+    ["十八羅漢","All Kongs","四組槓＋將眼（例牌）",13],["天糊","Heavenly Hand","莊家起手即糊（例牌）",13]
+  ],
+  tw: [
+    ["門清","Concealed","冇上碰而食胡",1],["自摸","Self-Drawn","自己摸到食胡牌",1],
+    ["門清一摸三","Concealed Self-Drawn","門清兼自摸",3],["平胡","All Chows","五組順子＋將眼",2],
+    ["碰碰胡","All Pungs","五組全部刻或槓",4],["混一色","Half Flush","一門數牌＋字牌",4],
+    ["清一色","Full Flush","只得一門數牌",8],["小三元","Small Three Dragons","兩組三元刻＋三元眼",4],
+    ["大三元","Great Three Dragons","中發白三組刻",8],["小四喜","Small Four Winds","三組風刻＋風眼",8],
+    ["大四喜","Great Four Winds","東南西北四組刻",16],["字一色","All Honours","全部字牌",16],
+    ["三暗刻","Three Concealed Pungs","三組暗刻",2],["四暗刻","Four Concealed Pungs","四組暗刻",5],
+    ["五暗刻","Five Concealed Pungs","五組暗刻",8],["全求人","All Melded","全部上碰槓，單吊食胡",2],
+    ["海底撈月","Last Tile Draw","自摸最後一隻牌",1],["河底撈魚","Last Tile Discard","食最後打出嗰隻",1],
+    ["槓上開花","Win on Kong","開槓補牌自摸",1],["搶槓","Robbing a Kong","搶人加槓食胡",1],
+    ["正花","Seat Flower","啱自己座位嘅花，每隻",1],["天聽","Heavenly Ready","莊家首巡前宣告聽牌",8],
+    ["地聽","Earthly Ready","自己首巡出牌前宣告聽牌",8]
+  ]
+};
+function engineDataset(modeKey){
+  var e = engine();
+  try { if (typeof e.getDataset === "function") return e.getDataset(modeKey); } catch (err) {}
+  if (modeKey === "hk") return e.HK_HANDS || e.HK_FAN || window.HK_FAN;
+  return e.TW_HANDS || e.TW_TAI || window.TW_TAI;
+}
+var DATA = {
+  hk: { unit:"番", items: normItems(engineDataset("hk")) },
+  tw: { unit:"台", items: normItems(engineDataset("tw")) }
+};
+if (DATA.hk.items.length < 8) DATA.hk.items = normItems(FALLBACK.hk);
+if (DATA.tw.items.length < 8) DATA.tw.items = normItems(FALLBACK.tw);
+
+var mode = "hk", selected = { hk:{}, tw:{} };
+
+function renderGrid(){
+  var q = document.getElementById("search").value.trim().toLowerCase();
+  var items = DATA[mode].items.filter(function(it){
+    return !q || it.name.toLowerCase().indexOf(q) !== -1 ||
+           (it.en && it.en.toLowerCase().indexOf(q) !== -1) ||
+           (it.desc && it.desc.indexOf(q) !== -1);
+  });
+  var grid = document.getElementById("grid");
+  if (!items.length) {
+    grid.innerHTML = '<div class="empty">搵唔到「' + esc(q) + '」，試下其他關鍵字。</div>';
+    return;
+  }
+  grid.innerHTML = items.map(function(it){
+    var on = !!selected[mode][it.name];
+    return '<article class="fan-card' + (on ? " checked" : "") + '">' +
+      "<h3><span>" + esc(it.name) + "</span><b>" + it.fan + " " + DATA[mode].unit + "</b></h3>" +
+      (it.en ? '<div class="en">' + esc(it.en) + "</div>" : "") +
+      (it.desc ? "<p>" + esc(it.desc) + "</p>" : "<p></p>") +
+      '<label><input type="checkbox" data-name="' + esc(it.name) + '"' + (on ? " checked" : "") +
+      "> 加入計算</label></article>";
+  }).join("");
+  Array.prototype.forEach.call(grid.querySelectorAll("input[type=checkbox]"), function(box){
+    box.addEventListener("change", function(){
+      var name = box.getAttribute("data-name");
+      if (box.checked) selected[mode][name] = 1; else delete selected[mode][name];
+      box.closest(".fan-card").classList.toggle("checked", box.checked);
+      renderCalc();
+    });
+  });
+}
+
+function selectedItems(){
+  return DATA[mode].items.filter(function(it){ return selected[mode][it.name]; });
+}
+function calcTotal(items){
+  var local = items.reduce(function(a, it){ return a + it.fan; }, 0);
+  try {
+    var calc = engine().calculateChecklist;
+    if (typeof calc === "function" && items.length) {
+      var ids = items.map(function(i){ return i.id || i.name; });
+      var tries = [function(){ return calc(mode, ids); },
+                   function(){ return calc(mode, items); },
+                   function(){ return calc(items); }];
+      for (var i = 0; i < tries.length; i++) {
+        var r = tries[i]();
+        var n = typeof r === "number" ? r :
+          (r && (r.total != null ? r.total : (r.fan != null ? r.fan : r.tai)));
+        if (isFinite(n) && n > 0) return Number(n);
+      }
+    }
+  } catch (e) { /* 用本地加總 */ }
+  return local;
+}
+/* 派彩：優先引擎 payoutForFan(fan, preset)；引擎未就緒用內置三六九／二五雞後備表 */
+var PAYOUT_FALLBACK = {
+  s369: {0:0,1:1,2:2,3:3,4:6,5:9,6:12,7:18,8:24,9:36,10:48,11:72,12:96,13:144},
+  erwu: {0:0,1:5,2:10,3:20,4:50,5:100,6:150,7:200,8:300,9:400,10:600,11:800,12:1200,13:1600}
+};
+function payoutAmount(fan, preset){
+  try {
+    var f = engine().payoutForFan;
+    if (typeof f === "function") {
+      var r = f(fan, preset);
+      var n = typeof r === "number" ? r :
+        (r && (r.amount != null ? r.amount : (r.total != null ? r.total : r.shares)));
+      if (isFinite(n) && n >= 0 && (fan <= 0 || n > 0)) return Number(n);
+    }
+  } catch (e) { /* 用後備表 */ }
+  var capped = Math.max(0, Math.min(13, Math.round(fan)));
+  return PAYOUT_FALLBACK[preset][capped];
+}
+function money(v){ return "$" + (Math.round(v * 100) / 100).toString().replace(/\.0+$/,""); }
+
+function renderCalc(){
+  var items = selectedItems();
+  var total = calcTotal(items);
+  document.getElementById("calc-total").textContent = total;
+  document.getElementById("calc-unit").textContent = DATA[mode].unit;
+  var list = document.getElementById("calc-list");
+  list.innerHTML = items.length
+    ? "<ul>" + items.map(function(it){
+        return "<li><span>" + esc(it.name) + "</span><b>" + it.fan + " " + DATA[mode].unit + "</b></li>";
+      }).join("") + "</ul>"
+    : '<p class="none">勾選左邊番種，呢度即刻幫你加總。</p>';
+  var pay = document.getElementById("calc-payout");
+  if (!items.length) { pay.textContent = "派彩換算會喺揀咗番種之後顯示。"; return; }
+  if (mode === "hk") {
+    pay.innerHTML = "三六九每份 <b>" + money(payoutAmount(total, "s369")) + "</b>；二五雞每份 <b>" +
+      money(payoutAmount(total, "erwu")) + "</b>。出銃／自摸分帳以你張枱講定為準。" +
+      (total < 3 ? "<br>提提你：大部分香港枱要三番先起糊。" : "") +
+      (total > 10 ? "<br>已過十番爆棚，實際以你張枱封頂為準。" : "");
+  } else {
+    pay.innerHTML = "合共 <b>" + total + " 台</b>；台數逐台相加、唔設封頂，底注同每台金額以你張枱講定為準。";
+  }
+}
+
+function setMode(m){
+  mode = m;
+  ["hk","tw"].forEach(function(k){
+    var btn = document.getElementById("tab-" + k);
+    btn.classList.toggle("on", k === m);
+    btn.setAttribute("aria-selected", k === m ? "true" : "false");
+  });
+  renderGrid(); renderCalc();
+}
+document.getElementById("tab-hk").addEventListener("click", function(){ setMode("hk"); });
+document.getElementById("tab-tw").addEventListener("click", function(){ setMode("tw"); });
+document.getElementById("search").addEventListener("input", renderGrid);
+document.getElementById("calc-clear").addEventListener("click", function(){
+  selected[mode] = {}; renderGrid(); renderCalc();
+});
+
+/* 派彩表 */
+(function(){
+  var rows = [1,2,3,4,5,6,7,8,9,10,11,12,13].map(function(fan){
+    var note = fan === 3 ? "三番起糊" : fan === 10 ? "十番爆棚（常見封頂）" :
+               fan === 13 ? "例牌封頂" : fan < 3 ? "未夠起糊" : "";
+    return "<tr><td><b>" + fan + " 番</b></td><td>" + money(payoutAmount(fan, "s369")) +
+      "</td><td>" + money(payoutAmount(fan, "erwu")) + "</td><td>" + note + "</td></tr>";
+  }).join("");
+  document.querySelector("#payout-table tbody").innerHTML = rows;
+})();
+
+renderGrid(); renderCalc();
+</script>
+</body>
+</html>
