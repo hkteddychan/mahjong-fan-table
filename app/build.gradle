@@ -47,8 +47,14 @@ dependencies {
 tasks.register('syncSharedEngine', Copy) {
     def engine = file('../shared/mahjong-engine.js')
     onlyIf { engine.exists() }
-    into('src/main/assets') { from engine }
-    into('../web') { from engine }
+    from engine
+    into 'src/main/assets'
+    doLast {
+        copy {
+            from engine
+            into '../web'
+        }
+    }
 }
 
 tasks.named('preBuild') {
