@@ -353,7 +353,8 @@
     var seen = {}, raw = [], unknown = [];
     (selectedIds || []).forEach(function (sel) {
       var id = typeof sel === 'string' ? sel : sel.id;
-      var count = typeof sel === 'string' ? 1 : (sel.count || 1);
+      var count = typeof sel === 'string' ? 1 : Math.floor(sel.count || 1);
+      if (!(count > 0)) return; // 負數/零 count 忽略，唔准倒扣番數
       if (!byId[id]) { unknown.push(id); return; }
       if (seen[id]) { // merge counts for repeatable items (wind/dragon/flower)
         var prev = raw.filter(function (r) { return r.id === id; })[0];
@@ -408,6 +409,27 @@
         meetsMinimum: false, breakdown: t('not_win', lang), reason: reason, ruleset: ruleset };
     }
     if (tiles.some(function (c) { return !isValidTile(c); })) return fail('invalid_tile');
+    // 副露形狀驗證：類型/張數/牌碼/順刻形狀唔啱一律 fail-closed，唔 crash、唔扮食糊
+    var meldOk = melds.every(function (m) {
+      if (!m || !Array.isArray(m.tiles)) return false;
+      var need = (m.type === 'kong' || m.type === 'ankong') ? 4
+        : (m.type === 'chow' || m.type === 'pong') ? 3 : 0;
+      if (!need || m.tiles.length !== need) return false;
+      if (m.tiles.some(function (c) { return !isValidTile(c) || c[1] === 'f'; })) return false;
+      if (m.type === 'chow') {
+        var sorted = sortTiles(m.tiles), p0 = parseTile(sorted[0]);
+        return p0.type === 'suit' && parseTile(sorted[1]).suit === p0.suit &&
+          parseTile(sorted[2]).suit === p0.suit &&
+          parseTile(sorted[1]).rank === p0.rank + 1 && parseTile(sorted[2]).rank === p0.rank + 2;
+      }
+      return m.tiles.every(function (c) { return c === m.tiles[0]; });
+    });
+    if (!meldOk) return fail('invalid_meld');
+    // 全副牌每種最多四隻；花牌每種一隻，重複即係輸入錯誤
+    var allCount = counts(tiles);
+    melds.forEach(function (m) { m.tiles.forEach(function (c) { allCount[c] = (allCount[c] || 0) + 1; }); });
+    if (Object.keys(allCount).some(function (c) { return allCount[c] > 4; })) return fail('invalid_tile');
+    if (Object.keys(counts(flowers)).length !== flowers.length) return fail('invalid_tile');
     var decomps = findDecompositions(tiles, melds.length, { ruleset: ruleset, limit: 64 });
     if (!decomps.length) return fail('not_winning');
 
@@ -461,7 +483,8 @@
       }
       if (allHonors) add('all_honors');
       else if (allTerminals && ruleset === 'hk') add('all_terminals');
-      else if (allTerminalOrHonor && hasSuit && hasHonor && ruleset === 'hk') add('mixed_old');
+      else if (allTerminalOrHonor && hasSuit && hasHonor && ruleset === 'hk')
+        add(flowers.length > 0 ? 'flower_terminals' : 'mixed_old');
       else if (suitCount === 1 && !hasHonor) add('full_flush');
       else if (suitCount === 1 && hasHonor) add('half_flush');
 
@@ -500,8 +523,7 @@
       var allChowShape = !decomp.special && sets.length > 0 &&
         sets.every(function (s) { return s.type === 'chow'; }) &&
         melds.every(function (m) { return m.type === 'chow'; });
-      if (allChowShape && pairP && !pairP.isDragon &&
-          !(pairP.isWind && (pair === seatWind || pair === prevailingWind))) {
+      if (allChowShape && pairP && !pairP.isDragon && !pairP.isWind) {
         if (ruleset === 'hk') add('pinghu');
         else if (!hasHonor && flowers.length === 0 && isConcealed) add('pinghu');
       }
@@ -647,6 +669,8 @@
     opts = opts || {};
     var players = opts.players || [];
     if (players.length !== 4) throw new Error('handPayout requires exactly 4 players');
+    if (new Set(players.map(String)).size !== 4)
+      throw new Error('handPayout player names must be unique');
     function resolvePlayer(p, label) {
       var i = typeof p === 'number' ? p : players.indexOf(p);
       if (i < 0 || i >= players.length) throw new Error('Unknown ' + label + ': ' + p);
