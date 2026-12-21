@@ -12,7 +12,7 @@
   - 🏆 排名榜：上載咗嘅表按星數排名，撳入去睇
   - ⭐ 星投票：每部裝置每日只可以俾一星（本機＋伺服器雙重限制）
   - 💬 留言：要輸入名字先出到
-- 後端：Cloudflare Worker + KV（`mjfan-api.teddy-spot.workers.dev`，source 喺 `../mjfan-api/worker.js`）
+- 後端：Cloudflare Worker + KV（`mjfan-api.teddy-spot.workers.dev`，source 喺 `api/worker.js`；live 版本可能落後 repo，部署前先對 `/api/health`）
 - 分享：Android share intent，將成張表變文字傳俾牌友
 - 私隱政策：https://mjfan-privacy.teddy-spot.workers.dev/
 
@@ -57,9 +57,13 @@ gradle assembleRelease bundleRelease
 ## 目錄
 
 ```
-app/src/main/assets/index.html   # 成個 app 嘅 UI 同資料（三地番數表）
-app/src/main/java/.../MainActivity.java  # WebView + share bridge
-icongen/                         # icon / store 圖像生成器（Java）
+shared/mahjong-engine.js         # 計番引擎單一真源（同步去 app assets 同 web/）
+app/src/main/assets/index.html   # app UI（四分頁，離線）
+app/src/main/java/.../MainActivity.java  # WebView + AndroidBridge
+api/worker.js                    # Cloudflare Worker API（表格/星/留言/房間）
+web/                             # web 前台（index/rules/press）
+store/                           # Play 上架素材、管理後台、私隱政策
+tests/engine.test.js             # 引擎單元測試：node tests/engine.test.js
 ```
 
 ## 資料來源

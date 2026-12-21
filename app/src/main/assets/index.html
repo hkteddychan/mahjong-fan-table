@@ -249,7 +249,7 @@ var STR={
   resetPreset:"回復預設",baseStake:"底注預設",custom:"自訂底注",rotation:"五人輪替 + 買馬",
   themeAuto:"跟系統",themeLight:"淺色",themeDark:"深色",fanUnit:"番",taiUnit:"台",
   belowMin:"未夠起糊",capped:"已封頂",optionalSync:"線上同步為可選功能；離線一樣記到帳。",
-  copyInvite:"複製邀請連結",inviteText:"入房一齊記帳",seat:"座位",online:"在線",
+  copyInvite:"複製房間碼",inviteText:"入房一齊記帳",seat:"座位",online:"在線",
   deleteHand:"刪除",filterAll:"全部",filterSelf:"自摸",filterDiscard:"出銃",
   noHistory:"未有紀錄，記第一局啦。",even:"啱啱好，唔使找數。",sittingOut:"坐出",
   rotateNow:"輪替下一位",horses:"買馬（揀馬牌）",horseNote:"食糊時馬牌中獎另計，按枱規派彩。",
@@ -283,7 +283,7 @@ var STR={
   rotation:"5-player rotation + horses",themeAuto:"System",themeLight:"Light",themeDark:"Dark",
   fanUnit:"fan",taiUnit:"tai",belowMin:"Below minimum",capped:"Capped",
   optionalSync:"Online sync is optional; the ledger works fully offline.",
-  copyInvite:"Copy invite link",inviteText:"Join my scoring room",seat:"Seat",online:"online",
+  copyInvite:"Copy room code",inviteText:"Join my scoring room",seat:"Seat",online:"online",
   deleteHand:"Delete",filterAll:"All",filterSelf:"Self-draw",filterDiscard:"Discard",
   noHistory:"No hands yet. Record the first one.",even:"All square — no transfers needed.",
   sittingOut:"Sitting out",rotateNow:"Rotate next player",horses:"Horses (pick horse tiles)",
@@ -993,11 +993,11 @@ function qrLikeSVG(code){
   return '<svg viewBox="0 0 '+n*cell+" "+n*cell+'" width="200" height="200" '+
     'role="img" aria-label="'+esc(code)+'"><rect width="100%" height="100%" fill="#fff"/>'+
     rects+"</svg>"}
-function inviteLink(){return "https://playfinder.app/mahjong/?room="+ledger.room}
+function inviteLink(){return t("inviteText")+" "+ledger.room} /* 無 live 網頁房間入口，唔好派死連結 */
 function openMultiplayer(){
   openModal("<h2>"+esc(t("multiplayer"))+"</h2>"+
    '<p class="muted" style="line-height:1.6">'+esc(t("optionalSync"))+"</p>"+
-   '<div class="qrbox">'+qrLikeSVG(ledger.room)+"</div>"+
+   /* qrLikeSVG 係隨機圖案唔係真 QR，掃唔到，移除以免誤導 */
    '<p style="text-align:center;font-size:24px;font-weight:900;letter-spacing:3px;margin:12px 0 4px">'+
      esc(ledger.room)+"</p>"+
    '<p class="muted small" style="text-align:center;word-break:break-all">'+esc(inviteLink())+"</p>"+
