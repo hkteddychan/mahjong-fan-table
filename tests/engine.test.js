@@ -245,3 +245,33 @@ ok(globalThis.MahjongEngine === E, 'global MahjongEngine set');
 ok(globalThis.MahjongTiles === MahjongTiles, 'global MahjongTiles set');
 
 console.log(`engine.test.js: all ${passed} assertions passed`);
+
+/* ---- Audit regression: input validation (2026-12-21) ---- */
+r = E.evaluateHand({ tiles: ['5p', '5p'], flowers: [], conditions: {}, ruleset: 'hk',
+  melds: [{ type: 'pong', tiles: ['x', 'x', 'x'] }, { type: 'pong', tiles: ['2m', '2m', '2m'] },
+    { type: 'pong', tiles: ['3p', '3p', '3p'] }, { type: 'pong', tiles: ['4s', '4s', '4s'] }] });
+ok(!r.win && r.total === 0, 'invalid meld tiles fail closed, no crash');
+r = E.evaluateHand({ tiles: ['5p', '5p'], flowers: [], conditions: {}, ruleset: 'hk',
+  melds: [{ type: 'pong', tiles: ['2m', '3m', '4m'] }, { type: 'pong', tiles: ['3p', '3p', '3p'] },
+    { type: 'pong', tiles: ['4s', '4s', '4s'] }, { type: 'pong', tiles: ['5z', '5z', '5z'] }] });
+ok(!r.win, 'fake pong meld (sequence as pong) rejected');
+r = E.evaluateHand({ tiles: ['5p', '5p'], flowers: [], conditions: {}, ruleset: 'hk',
+  melds: [{ type: 'kong', tiles: ['2m', '2m', '2m'] }, { type: 'kong', tiles: ['3p', '3p', '3p'] },
+    { type: 'kong', tiles: ['4s', '4s', '4s'] }, { type: 'kong', tiles: ['5z', '5z', '5z'] }] });
+ok(!r.win, 'kong meld must have 4 tiles');
+r = E.evaluateHand({ tiles: ['5z', '5z'], flowers: [], conditions: {}, ruleset: 'hk',
+  melds: [{ type: 'kong', tiles: ['5z', '5z', '5z', '5z'] }, { type: 'pong', tiles: ['2m', '2m', '2m'] },
+    { type: 'pong', tiles: ['3p', '3p', '3p'] }, { type: 'pong', tiles: ['4s', '4s', '4s'] }] });
+ok(!r.win, 'more than 4 copies of a tile rejected');
+r = E.evaluateHand({ tiles: CHOW14, flowers: ['1f', '1f'], conditions: {}, ruleset: 'hk' });
+ok(!r.win, 'duplicate flower tiles rejected');
+r = E.evaluateHand({ tiles: ['2m', '3m', '4m', '3p', '4p', '5p', '6s', '7s', '8s', '2s', '3s', '4s', '2z', '2z'],
+  flowers: [], seatWind: '1z', prevailingWind: '1z', conditions: {}, ruleset: 'hk' });
+ok(!itemIds(r).includes('pinghu'), 'pinghu pair must not be a wind (dataset desc)');
+r = E.evaluateHand({ tiles: ['1m', '1m', '1m', '9p', '9p', '9p', '1s', '1s', '1s', '5z', '5z', '5z', '9m', '9m'],
+  flowers: ['1f'], seatWind: '1z', prevailingWind: '1z', conditions: {}, ruleset: 'hk' });
+ok(itemIds(r).includes('flower_terminals'), 'flower_terminals reachable when flowers present');
+eq(E.calculateChecklist('hk', [{ id: 'dragon_pong', count: -5 }]).total, 0, 'negative count ignored');
+assert.throws(() => E.handPayout({ fan: 3, winner: 'A', selfDraw: true,
+  players: ['A', 'A', 'B', 'C'], settings: { preset: 's369' } }), /unique/); passed++;
+console.log(`audit regression: all ${passed} assertions passed (cumulative)`);
