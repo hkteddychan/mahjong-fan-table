@@ -7,7 +7,7 @@
 const CORS = {
   "Access-Control-Allow-Origin": "*",
   "Access-Control-Allow-Methods": "GET,POST,OPTIONS",
-  "Access-Control-Allow-Headers": "Content-Type",
+  "Access-Control-Allow-Headers": "Content-Type, X-Admin-Token, X-Room-Token",
   "Access-Control-Max-Age": "86400",
 };
 const json = (o, s = 200) => new Response(JSON.stringify(o), {
@@ -21,9 +21,10 @@ const uplMem = new Map();
 const devOk = (d) => /^[a-z0-9]{8,64}$/i.test(d);
 // body 上限 16KB：夠 250 項表格有餘，擋大 body 燒 CPU
 async function readBody(req) {
-  const len = parseInt(req.headers.get("content-length") || "0", 10);
-  if (len > 16384) return null;
-  return req.json().catch(() => null);
+  // 按實際 bytes 封頂，唔信 content-length（chunked/缺 header 可繞過）
+  const text = await req.text().catch(() => "");
+  if (new TextEncoder().encode(text).length > 16384) return null;
+  try { return JSON.parse(text); } catch { return null; }
 }
 // 每 IP 每路徑每分鐘寫入上限（Rate Limiting binding；冇 binding 就跳過）
 async function ipGate(req, env, route) {
@@ -141,8 +142,26 @@ async function roomPut(env, room) {
 const publicRoom = (r) => {
   if (!r) return null;
   const { expiresAt, ...rest } = r;
+  rest.players = (rest.players || []).map(({ tokenHash, ...pl }) => pl);
   return rest;
 };
+// 房間寫入認證：create/join 派 per-player token，KV 只存 SHA-256 hash；
+// 六位房碼只係識別碼，唔再係寫入憑證（猜中房碼都改唔到分數）。
+async function tokenHash(token) {
+  const buf = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(String(token)));
+  return [...new Uint8Array(buf)].map(b => b.toString(16).padStart(2, "0")).join("");
+}
+async function issueRoomToken(room, player) {
+  const token = crypto.randomUUID().replace(/-/g, "") + crypto.randomUUID().replace(/-/g, "");
+  player.tokenHash = await tokenHash(token);
+  return token;
+}
+async function roomTokenOk(req, room, body) {
+  const token = req.headers.get("x-room-token") || (body && body.token) || "";
+  if (!token) return false;
+  const hash = await tokenHash(token);
+  return (room.players || []).some(pl => pl && pl.tokenHash && pl.tokenHash === hash);
+}
 
 export default {
   async fetch(req, env) {
@@ -177,8 +196,9 @@ export default {
           players: [{ name: host, seat: 0, host: true }],
           state: cleanState(b.state), history: [],
         };
+        const token = await issueRoomToken(room, room.players[0]);
         await roomPut(env, room);
-        return json({ code, room: publicRoom(room) }, 201);
+        return json({ code, token, room: publicRoom(room) }, 201);
       }
       const mr = p.match(/^\/api\/room\/([^/]+)(\/(join|sync))?$/);
       if (mr) {
@@ -193,24 +213,27 @@ export default {
           const b = (await readBody(req)) || {};
           const name = cleanName(b.name, "玩家");
           room.players = Array.isArray(room.players) ? room.players.slice(0, 4) : [];
-          let player = room.players.find(pl => pl && pl.name === name);
-          if (!player) {
-            if (room.players.length >= 4) return json({ error: "房間已滿（四位玩家）" }, 409);
-            const used = new Set(room.players.map(pl => pl.seat));
-            let seat = 0;
-            while (used.has(seat)) seat++;
-            player = { name, seat, host: false };
-            room.players.push(player);
-            room.version = (room.version || 1) + 1;
-            await roomPut(env, room);
-          }
-          return json({ code, player, room: publicRoom(room) });
+          if (room.players.some(pl => pl && pl.name === name))
+            return json({ error: "呢個名已經喺房入面，請改名入房" }, 409);
+          if (room.players.length >= 4) return json({ error: "房間已滿（四位玩家）" }, 409);
+          const used = new Set(room.players.map(pl => pl.seat));
+          let seat = 0;
+          while (used.has(seat)) seat++;
+          const player = { name, seat, host: false };
+          const token = await issueRoomToken(room, player);
+          room.players.push(player);
+          room.version = (room.version || 1) + 1;
+          await roomPut(env, room);
+          const { tokenHash: _h, ...pubPlayer } = player;
+          return json({ code, token, player: pubPlayer, room: publicRoom(room) });
         }
         if (req.method === "POST" && mr[3] === "sync") {
           const gate = await ipGate(req, env, "room-sync");
           if (gate) return gate;
           const b = await readBody(req);
           if (!b || typeof b !== "object") return json({ error: "bad json" }, 400);
+          if (!(await roomTokenOk(req, room, b)))
+            return json({ error: "需要房間 token 先可以同步" }, 401);
           if (typeof b.baseVersion === "number" && b.baseVersion !== (room.version || 1))
             return json({ error: "版本衝突，請重新載入房間", room: publicRoom(room) }, 409);
           if (b.state !== undefined) room.state = cleanState(b.state);
@@ -337,7 +360,7 @@ export default {
       if (p === "/admin" || p.startsWith("/admin/")) {
         const a = String(env.ADMIN_TOKEN || "");
         if (a.length < 16) return json({ error: "admin not configured" }, 503);
-        const tok = String(req.headers.get("x-admin-token") || url.searchParams.get("token") || "");
+        const tok = String(req.headers.get("x-admin-token") || ""); // 只准 header：query string 會入 log/history
         let diff = tok.length === a.length ? 0 : 1;
         for (let i = 0; diff === 0 && i < a.length; i++) diff |= tok.charCodeAt(i) ^ a.charCodeAt(i);
         if (diff !== 0) return json({ error: "unauthorized" }, 401);
